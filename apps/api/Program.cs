@@ -1004,10 +1004,6 @@ static IResult ValidationProblem(string field, string message)
         detail: "Correct the highlighted fields and try again.");
 }
 
-public partial class Program
-{
-}
-
 // Render (and similar hosts) provide PostgreSQL as a postgres:// URI, which
 // Npgsql cannot parse directly. Convert it to key=value form; pass through
 // anything that is already a key=value connection string.
@@ -1028,4 +1024,8 @@ static string? NormalizeConnectionString(string? value)
     var port = uri.Port > 0 ? uri.Port : 5432;
     return $"Host={uri.Host};Port={port};Database={database};" +
            $"Username={username};Password={password};SSL Mode=Require;Trust Server Certificate=true";
+}
+
+public partial class Program
+{
 }
