@@ -20,27 +20,25 @@ public sealed class AuthObservabilityTests
     private static WebApplicationFactory<Program> AuthFactory() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.ConfigureAppConfiguration((_, config) =>
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Auth:Enabled"] = "true",
-                    ["Auth:SigningKey"] = SigningKey,
-                    ["Auth:Users:0:Username"] = "viewer",
-                    ["Auth:Users:0:PasswordHash"] = PasswordHasher.Hash("viewer-pass", 1000),
-                    ["Auth:Users:0:Role"] = "Viewer",
-                    ["Auth:Users:1:Username"] = "operator",
-                    ["Auth:Users:1:PasswordHash"] = PasswordHasher.Hash("operator-pass", 1000),
-                    ["Auth:Users:1:Role"] = "Operator",
-                    ["Auth:Users:2:Username"] = "admin",
-                    ["Auth:Users:2:PasswordHash"] = PasswordHasher.Hash("admin-pass", 1000),
-                    ["Auth:Users:2:Role"] = "Admin"
-                });
-            });
+            // UseSetting flows into WebApplication.CreateBuilder configuration
+            // for minimal-hosting apps; ConfigureAppConfiguration in-memory
+            // sources are overridden by appsettings.json in this setup.
+            builder.UseSetting("Auth:Enabled", "true");
+            builder.UseSetting("Auth:SigningKey", SigningKey);
+            builder.UseSetting("Auth:Users:0:Username", "viewer");
+            builder.UseSetting("Auth:Users:0:PasswordHash", PasswordHasher.Hash("viewer-pass", 1000));
+            builder.UseSetting("Auth:Users:0:Role", "Viewer");
+            builder.UseSetting("Auth:Users:1:Username", "operator");
+            builder.UseSetting("Auth:Users:1:PasswordHash", PasswordHasher.Hash("operator-pass", 1000));
+            builder.UseSetting("Auth:Users:1:Role", "Operator");
+            builder.UseSetting("Auth:Users:2:Username", "admin");
+            builder.UseSetting("Auth:Users:2:PasswordHash", PasswordHasher.Hash("admin-pass", 1000));
+            builder.UseSetting("Auth:Users:2:Role", "Admin");
         });
 
     private static async Task<string> LoginAsync(
-        HttpClient client, string username, string password)
+        HttpClient client, string username, string password,
+        string? expectedUsername = null)
     {
         var response = await client.PostAsJsonAsync(
             "/api/auth/login", new LoginRequest(username, password));
@@ -48,7 +46,7 @@ public sealed class AuthObservabilityTests
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
         Assert.NotNull(login);
         Assert.Equal("Bearer", login.TokenType);
-        Assert.Equal(username, login.Username);
+        Assert.Equal(expectedUsername ?? username, login.Username);
         Assert.True(login.ExpiresAt > DateTimeOffset.UtcNow.AddHours(7));
         return login.AccessToken;
     }
@@ -88,7 +86,7 @@ public sealed class AuthObservabilityTests
         Assert.Equal("demo-operator", me.Username);
         Assert.Equal("Operator", me.Role);
 
-        var token = await LoginAsync(client, "anyone", "anything");
+        var token = await LoginAsync(client, "anyone", "anything", "demo-operator");
         Assert.Equal(3, token.Split('.').Length);
         var equipment = await client.GetAsync("/api/equipment");
         Assert.Equal(HttpStatusCode.OK, equipment.StatusCode);
