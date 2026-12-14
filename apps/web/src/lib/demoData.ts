@@ -7,6 +7,7 @@ const equipment = [
     area: 'Etch Bay A',
     status: 'running' as const,
     recipe: 'ETCH-OX-42',
+    shift: 'early' as const,
     lotId: 'LOT-2401',
     throughputPerHour: 38,
     yieldPercent: 98.7,
@@ -18,6 +19,7 @@ const equipment = [
     area: 'Litho Bay B',
     status: 'warning' as const,
     recipe: 'LITHO-193I-7',
+    shift: 'late' as const,
     lotId: 'LOT-2402',
     throughputPerHour: 31,
     yieldPercent: 96.9,
@@ -29,6 +31,7 @@ const equipment = [
     area: 'Metrology Lab',
     status: 'running' as const,
     recipe: 'CD-SEM-18',
+    shift: 'early' as const,
     lotId: 'LOT-2401',
     throughputPerHour: 44,
     yieldPercent: 99.2,
@@ -40,6 +43,7 @@ const equipment = [
     area: 'Thin Films',
     status: 'alarm' as const,
     recipe: 'CVD-NIT-11',
+    shift: 'night' as const,
     lotId: 'LOT-2403',
     throughputPerHour: 22,
     yieldPercent: 93.4,
@@ -67,11 +71,17 @@ function scenarioValues(scenario: Scenario): Array<number | null> {
   return baseValues;
 }
 
+function equipmentFor(filters: DashboardFilters) {
+  return equipment.filter(
+    (item) =>
+      (filters.equipmentId === 'all' || item.id === filters.equipmentId) &&
+      (filters.recipe === 'all' || item.recipe === filters.recipe) &&
+      (filters.shift === 'all' || item.shift === filters.shift),
+  );
+}
+
 function measurementsFor(filters: DashboardFilters): Measurement[] {
-  const selectedEquipment =
-    filters.equipmentId === 'all'
-      ? equipment
-      : equipment.filter((item) => item.id === filters.equipmentId);
+  const selectedEquipment = equipmentFor(filters);
   const start = new Date('2026-12-14T08:00:00+01:00');
 
   return selectedEquipment.flatMap((item, equipmentIndex) =>
@@ -147,6 +157,8 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       message: 'Two of three points are in Zone A or beyond.',
       detectedAt: '11:18 CET',
       acknowledged: true,
+      acknowledgedBy: 'Operator (demo)',
+      acknowledgementComment: 'Synthetic trend reviewed; watching next lot.',
     },
     {
       id: 'AL-1046',
@@ -158,21 +170,66 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       detectedAt: '10:58 CET',
       acknowledged: false,
     },
-  ].filter(
+  ];
+  const visibleEquipmentIds = new Set(equipmentFor(filters).map((item) => item.id));
+  const visibleAlerts = alerts.filter(
     (alert) =>
-      (filters.equipmentId === 'all' || alert.equipmentId === filters.equipmentId) &&
+      visibleEquipmentIds.has(alert.equipmentId) &&
       (filters.lotId === 'all' || alert.lotId === filters.lotId),
   );
+
+  const lotCatalogue = [
+    { id: 'LOT-2401', product: 'Synthetic logic wafer', status: 'In process' },
+    { id: 'LOT-2402', product: 'Synthetic memory wafer', status: 'In process' },
+    { id: 'LOT-2403', product: 'Synthetic power wafer', status: 'On hold (synthetic review)' },
+  ];
+  const allMeasurements = measurementsFor({ ...filters, equipmentId: 'all', lotId: 'all', recipe: 'all', shift: 'all' });
+  const lots = lotCatalogue
+    .filter((lot) => filters.lotId === 'all' || lot.id === filters.lotId)
+    .map((lot) => ({
+      ...lot,
+      measurementCount: allMeasurements.filter((m) => m.lotId === lot.id).length,
+      openAlertCount: alerts.filter((a) => a.lotId === lot.id && !a.acknowledged).length,
+    }));
+
+  const auditEvents = [
+    {
+      id: 'AUD-DEMO-3',
+      timestamp: '2026-12-14T10:18:00+01:00',
+      actor: 'Operator (demo)',
+      action: 'Alert acknowledged',
+      entityType: 'Alert',
+      entityId: 'AL-1047',
+      details: 'Synthetic trend reviewed; watching next lot.',
+    },
+    {
+      id: 'AUD-DEMO-2',
+      timestamp: '2026-12-14T09:30:00+01:00',
+      actor: 'ProcessLens simulator',
+      action: 'Simulation generated',
+      entityType: 'Scenario',
+      entityId: filters.scenario,
+      details: 'Synthetic measurements generated for operator review.',
+    },
+    {
+      id: 'AUD-DEMO-1',
+      timestamp: '2026-12-14T08:00:00+01:00',
+      actor: 'ProcessLens simulator',
+      action: 'Demo dataset loaded',
+      entityType: 'Dashboard',
+      entityId: 'synthetic-demo',
+      details: 'Built-in synthetic demo data; no real plant data.',
+    },
+  ];
 
   return {
     generatedAt: new Date().toISOString(),
     synthetic: true,
-    equipment:
-      filters.equipmentId === 'all'
-        ? equipment
-        : equipment.filter((item) => item.id === filters.equipmentId),
+    equipment: equipmentFor(filters),
     measurements: measurementsFor(filters),
-    alerts,
+    alerts: visibleAlerts,
+    lots,
+    auditEvents,
     controlLimits: {
       centerLine: 100,
       upperControlLimit: 102,

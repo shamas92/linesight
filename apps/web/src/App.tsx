@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SpcChart } from './components/SpcChart';
-import { fetchDashboard } from './lib/api';
+import { acknowledgeAlert, exportUrl, fetchDashboard, type ExportFormat } from './lib/api';
 import { createDemoDashboard } from './lib/demoData';
-import type { DashboardFilters, DashboardResult, Scenario } from './lib/types';
+import type {
+  AuditEvent,
+  DashboardFilters,
+  DashboardResult,
+  ProcessAlert,
+  Scenario,
+} from './lib/types';
 
 const scenarios: Array<{ value: Scenario; label: string; description: string }> = [
   { value: 'normal', label: 'Normal', description: 'Stable process variation' },
@@ -11,20 +17,76 @@ const scenarios: Array<{ value: Scenario; label: string; description: string }> 
   { value: 'missing-data', label: 'Missing data', description: 'Gaps in the stream' },
 ];
 
-const allEquipment = createDemoDashboard({ equipmentId: 'all', lotId: 'all', scenario: 'normal' }).equipment;
+const shifts = [
+  { value: 'early', label: 'Early' },
+  { value: 'late', label: 'Late' },
+  { value: 'night', label: 'Night' },
+];
+
+const GUID_PATTERN =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+const demoCatalogue = createDemoDashboard({
+  equipmentId: 'all',
+  lotId: 'all',
+  scenario: 'normal',
+  recipe: 'all',
+  shift: 'all',
+});
+const allEquipment = demoCatalogue.equipment;
 const allLots = [...new Set(allEquipment.map((item) => item.lotId))];
+
+interface LocalAcknowledgement {
+  acknowledgedBy: string;
+  acknowledgementComment: string;
+}
+
+function csvCell(value: string | number | boolean | null): string {
+  if (value === null) return '';
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function downloadBlob(filename: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function formatAuditTime(timestamp: string): string {
+  const parsed = new Date(timestamp);
+  return Number.isNaN(parsed.getTime()) ? timestamp : parsed.toLocaleString();
+}
 
 export default function App() {
   const [filters, setFilters] = useState<DashboardFilters>({
     equipmentId: 'all',
     lotId: 'all',
     scenario: 'normal',
+    recipe: 'all',
+    shift: 'all',
   });
   const [result, setResult] = useState<DashboardResult>(() => ({
     data: createDemoDashboard(filters),
     source: 'demo-fallback',
   }));
   const [loading, setLoading] = useState(true);
+  const [knownRecipes, setKnownRecipes] = useState<string[]>(() =>
+    [...new Set(allEquipment.map((item) => item.recipe))].sort(),
+  );
+  const [localAcks, setLocalAcks] = useState<Record<string, LocalAcknowledgement>>({});
+  const [localAuditEvents, setLocalAuditEvents] = useState<AuditEvent[]>([]);
+  const [ackTarget, setAckTarget] = useState<ProcessAlert | null>(null);
+  const [ackActor, setAckActor] = useState('Operator');
+  const [ackComment, setAckComment] = useState('');
+  const [ackSubmitting, setAckSubmitting] = useState(false);
+  const [ackError, setAckError] = useState<string | null>(null);
+  const [ackNotice, setAckNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,26 +102,152 @@ export default function App() {
     };
   }, [filters]);
 
+  useEffect(() => {
+    setKnownRecipes((current) => {
+      const merged = [...new Set([...current, ...result.data.equipment.map((i) => i.recipe)])].sort();
+      return merged.length === current.length ? current : merged;
+    });
+  }, [result.data.equipment]);
+
+  const data = useMemo(() => {
+    const alerts = result.data.alerts.map((alert) => {
+      const local = localAcks[alert.id];
+      if (!local || alert.acknowledged) return alert;
+      return {
+        ...alert,
+        acknowledged: true,
+        acknowledgedBy: local.acknowledgedBy,
+        acknowledgementComment: local.acknowledgementComment,
+      };
+    });
+    const seen = new Set<string>();
+    const auditEvents = [...localAuditEvents, ...result.data.auditEvents].filter((event) => {
+      if (seen.has(event.id)) return false;
+      seen.add(event.id);
+      return true;
+    });
+    return { ...result.data, alerts, auditEvents };
+  }, [result.data, localAcks, localAuditEvents]);
+
   const summary = useMemo(() => {
-    const activeAlerts = result.data.alerts.filter((alert) => !alert.acknowledged).length;
+    const activeAlerts = data.alerts.filter((alert) => !alert.acknowledged).length;
     const averageYield =
-      result.data.equipment.length === 0
+      data.equipment.length === 0
         ? 0
-        : result.data.equipment.reduce((sum, item) => sum + item.yieldPercent, 0) /
-          result.data.equipment.length;
-    const validMeasurements = result.data.measurements.filter(
+        : data.equipment.reduce((sum, item) => sum + item.yieldPercent, 0) / data.equipment.length;
+    const validMeasurements = data.measurements.filter(
       (measurement) => measurement.value !== null,
     ).length;
     const completeness =
-      result.data.measurements.length === 0
-        ? 0
-        : (validMeasurements / result.data.measurements.length) * 100;
+      data.measurements.length === 0 ? 0 : (validMeasurements / data.measurements.length) * 100;
     return { activeAlerts, averageYield, completeness };
-  }, [result.data]);
+  }, [data]);
 
   const updateFilter = <Key extends keyof DashboardFilters>(key: Key, value: DashboardFilters[Key]) => {
     setFilters((current) => ({ ...current, [key]: value }));
   };
+
+  const isLocalAck = (alert: ProcessAlert) =>
+    result.source !== 'api' || alert.id.startsWith('SIM-') || !GUID_PATTERN.test(alert.id);
+
+  const applyLocalAck = (alert: ProcessAlert, actor: string, comment: string) => {
+    setLocalAcks((current) => ({
+      ...current,
+      [alert.id]: { acknowledgedBy: actor, acknowledgementComment: comment },
+    }));
+    setLocalAuditEvents((current) => [
+      {
+        id: `AUD-LOCAL-${alert.id}-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor,
+        action: 'Alert acknowledged (local demo)',
+        entityType: 'Alert',
+        entityId: alert.id,
+        details: comment || 'Acknowledged locally in demo mode; not sent to the API.',
+      },
+      ...current,
+    ]);
+  };
+
+  const submitAcknowledgement = async () => {
+    if (!ackTarget || ackSubmitting) return;
+    const actor = ackActor.trim() || 'Operator';
+    const comment = ackComment.trim();
+    setAckSubmitting(true);
+    setAckError(null);
+    setAckNotice(null);
+    try {
+      if (isLocalAck(ackTarget)) {
+        applyLocalAck(ackTarget, actor, comment);
+        setAckNotice('Local demo acknowledgement recorded. Nothing was sent to the API.');
+      } else {
+        await acknowledgeAlert(ackTarget.id, actor, comment);
+        const refreshed = await fetchDashboard(filters);
+        setResult(refreshed);
+        if (refreshed.source !== 'api') {
+          applyLocalAck(ackTarget, actor, comment);
+        }
+        setAckNotice(`Alert acknowledged by ${actor}.`);
+      }
+      setAckTarget(null);
+      setAckComment('');
+    } catch (error) {
+      setAckError(
+        error instanceof Error
+          ? `Could not acknowledge the alert: ${error.message}`
+          : 'Could not acknowledge the alert. Please retry.',
+      );
+    } finally {
+      setAckSubmitting(false);
+    }
+  };
+
+  const exportDemo = (format: ExportFormat) => {
+    const { metric, unit } = data.controlLimits;
+    if (format === 'json') {
+      downloadBlob(
+        'processlens-measurements.json',
+        JSON.stringify(
+          {
+            synthetic: true,
+            exportedAt: new Date().toISOString(),
+            metric,
+            unit,
+            measurements: data.measurements,
+          },
+          null,
+          2,
+        ),
+        'application/json',
+      );
+      return;
+    }
+    const headers =
+      format === 'knime'
+        ? ['Timestamp', 'Equipment', 'Lot', 'Value', 'Unit', 'Metric', 'Synthetic']
+        : ['timestamp', 'equipmentId', 'lotId', 'value', 'unit', 'metric', 'synthetic'];
+    const rows = data.measurements.map((m) =>
+      [m.timestamp, m.equipmentId, m.lotId, m.value, unit, metric, true].map(csvCell).join(','),
+    );
+    downloadBlob(
+      format === 'knime' ? 'processlens-knime.csv' : 'processlens-measurements.csv',
+      [headers.join(','), ...rows].join('\n'),
+      'text/csv',
+    );
+  };
+
+  const selectedEquipment =
+    filters.equipmentId === 'all'
+      ? null
+      : (data.equipment.find((item) => item.id === filters.equipmentId) ?? null);
+  const selectedLot =
+    filters.lotId === 'all' ? null : (data.lots.find((lot) => lot.id === filters.lotId) ?? null);
+
+  const exportButtons: Array<{ format: ExportFormat; label: string }> = [
+    { format: 'csv', label: 'Export CSV' },
+    { format: 'json', label: 'Export JSON' },
+    { format: 'knime', label: 'Export KNIME CSV' },
+  ];
 
   return (
     <div className="app-shell">
@@ -131,6 +319,34 @@ export default function App() {
                 ))}
               </select>
             </label>
+            <label>
+              Recipe
+              <select
+                value={filters.recipe}
+                onChange={(event) => updateFilter('recipe', event.target.value)}
+              >
+                <option value="all">All recipes</option>
+                {knownRecipes.map((recipe) => (
+                  <option key={recipe} value={recipe}>
+                    {recipe}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Shift
+              <select
+                value={filters.shift}
+                onChange={(event) => updateFilter('shift', event.target.value)}
+              >
+                <option value="all">All shifts</option>
+                {shifts.map((shift) => (
+                  <option key={shift.value} value={shift.value}>
+                    {shift.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <fieldset className="scenario-fieldset">
             <legend>Simulation scenario</legend>
@@ -151,10 +367,40 @@ export default function App() {
           </fieldset>
         </section>
 
+        <section className="export-toolbar" aria-labelledby="export-title">
+          <div>
+            <h2 id="export-title">Export measurements</h2>
+            <p>
+              {result.source === 'api'
+                ? 'Downloads the latest 500 synthetic measurements from the API (unfiltered).'
+                : 'In demo mode, exports the synthetic measurements currently in view.'}
+            </p>
+          </div>
+          <div className="export-actions">
+            {exportButtons.map(({ format, label }) =>
+              result.source === 'api' ? (
+                <a
+                  key={format}
+                  className="btn"
+                  href={exportUrl(format)}
+                  download
+                  title="Latest 500 synthetic measurements, unfiltered"
+                >
+                  {label}
+                </a>
+              ) : (
+                <button key={format} type="button" className="btn" onClick={() => exportDemo(format)}>
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+        </section>
+
         <section className="kpi-grid" aria-label="Process summary">
           <article>
             <span>Equipment in view</span>
-            <strong>{result.data.equipment.length}</strong>
+            <strong>{data.equipment.length}</strong>
             <small>Synthetic tools reporting</small>
           </article>
           <article>
@@ -174,6 +420,56 @@ export default function App() {
           </article>
         </section>
 
+        {(selectedEquipment || selectedLot) && (
+          <section className="drilldown-grid" aria-label="Selection details">
+            {selectedEquipment && (
+              <article className="panel-card" aria-labelledby="equipment-detail-title">
+                <p className="eyebrow">Equipment drill-down</p>
+                <h2 id="equipment-detail-title">
+                  {selectedEquipment.id} — {selectedEquipment.name}
+                </h2>
+                <dl className="detail-grid">
+                  <div><dt>Status</dt><dd>{selectedEquipment.status}</dd></div>
+                  <div><dt>Recipe</dt><dd>{selectedEquipment.recipe}</dd></div>
+                  <div><dt>Shift</dt><dd>{selectedEquipment.shift}</dd></div>
+                  <div><dt>Current lot</dt><dd>{selectedEquipment.lotId}</dd></div>
+                  <div><dt>Throughput</dt><dd>{selectedEquipment.throughputPerHour}/h</dd></div>
+                  <div><dt>Yield</dt><dd>{selectedEquipment.yieldPercent.toFixed(1)}%</dd></div>
+                  <div><dt>Last seen</dt><dd>{selectedEquipment.lastSeen}</dd></div>
+                  <div>
+                    <dt>Measurements in view</dt>
+                    <dd>
+                      {data.measurements.filter((m) => m.equipmentId === selectedEquipment.id).length}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Open alerts</dt>
+                    <dd>
+                      {
+                        data.alerts.filter(
+                          (a) => a.equipmentId === selectedEquipment.id && !a.acknowledged,
+                        ).length
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            )}
+            {selectedLot && (
+              <article className="panel-card" aria-labelledby="lot-detail-title">
+                <p className="eyebrow">Lot drill-down</p>
+                <h2 id="lot-detail-title">{selectedLot.id}</h2>
+                <dl className="detail-grid">
+                  <div><dt>Product</dt><dd>{selectedLot.product}</dd></div>
+                  <div><dt>Status</dt><dd>{selectedLot.status}</dd></div>
+                  <div><dt>Measurements</dt><dd>{selectedLot.measurementCount}</dd></div>
+                  <div><dt>Open alerts</dt><dd>{selectedLot.openAlertCount}</dd></div>
+                </dl>
+              </article>
+            )}
+          </section>
+        )}
+
         <section aria-labelledby="equipment-title">
           <div className="section-heading">
             <div>
@@ -183,7 +479,7 @@ export default function App() {
             <p>Select a card to focus the chart and alerts.</p>
           </div>
           <div className="equipment-grid">
-            {result.data.equipment.map((item) => (
+            {data.equipment.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -196,7 +492,9 @@ export default function App() {
                   <span className="status-pill">{item.status}</span>
                 </span>
                 <span className="equipment-name">{item.name}</span>
-                <span className="equipment-meta">{item.area} · {item.recipe}</span>
+                <span className="equipment-meta">
+                  {item.area} · {item.recipe} · {item.shift} shift
+                </span>
                 <span className="equipment-stats">
                   <span><b>{item.lotId}</b><small>Current lot</small></span>
                   <span><b>{item.throughputPerHour}/h</b><small>Throughput</small></span>
@@ -206,12 +504,12 @@ export default function App() {
               </button>
             ))}
           </div>
-          {result.data.equipment.length === 0 && (
-            <p className="empty-state">No synthetic equipment matches the selected lot.</p>
+          {data.equipment.length === 0 && (
+            <p className="empty-state">No synthetic equipment matches the selected filters.</p>
           )}
         </section>
 
-        <SpcChart data={result.data} />
+        <SpcChart data={data} />
 
         <section className="alerts-card" aria-labelledby="alerts-title">
           <div className="section-heading">
@@ -219,9 +517,76 @@ export default function App() {
               <p className="eyebrow">SPC events</p>
               <h2 id="alerts-title">Alerts requiring review</h2>
             </div>
-            <p>{result.data.alerts.length} synthetic alerts in view</p>
+            <p>{data.alerts.length} synthetic alerts in view</p>
           </div>
-          {result.data.alerts.length === 0 ? (
+
+          {ackNotice && (
+            <p className="notice" role="status">
+              {ackNotice}
+            </p>
+          )}
+          {ackError && (
+            <p className="error-message" role="alert">
+              {ackError}
+            </p>
+          )}
+
+          {ackTarget && (
+            <form
+              className="ack-form"
+              aria-label={`Acknowledge alert ${ackTarget.rule} on ${ackTarget.equipmentId}`}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitAcknowledgement();
+              }}
+            >
+              <div>
+                <strong>
+                  Acknowledge {ackTarget.rule} on {ackTarget.equipmentId}
+                </strong>
+                <small>
+                  {isLocalAck(ackTarget)
+                    ? 'Local demo acknowledgement — recorded in this browser only, not sent to the API.'
+                    : 'This acknowledgement is stored by the ProcessLens API and added to the audit trail.'}
+                </small>
+              </div>
+              <label>
+                Operator name
+                <input
+                  value={ackActor}
+                  onChange={(event) => setAckActor(event.target.value)}
+                  disabled={ackSubmitting}
+                />
+              </label>
+              <label>
+                Comment (optional)
+                <input
+                  value={ackComment}
+                  onChange={(event) => setAckComment(event.target.value)}
+                  disabled={ackSubmitting}
+                  placeholder="What did you check?"
+                />
+              </label>
+              <div className="ack-actions">
+                <button type="submit" className="btn primary" disabled={ackSubmitting}>
+                  {ackSubmitting ? 'Acknowledging…' : 'Confirm acknowledgement'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={ackSubmitting}
+                  onClick={() => {
+                    setAckTarget(null);
+                    setAckError(null);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
+          {data.alerts.length === 0 ? (
             <p className="empty-state">No alerts match the selected equipment and lot.</p>
           ) : (
             <div className="table-wrap">
@@ -236,10 +601,11 @@ export default function App() {
                     <th scope="col">Finding</th>
                     <th scope="col">Detected</th>
                     <th scope="col">State</th>
+                    <th scope="col">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {result.data.alerts.map((alert) => (
+                  {data.alerts.map((alert) => (
                     <tr key={alert.id}>
                       <td><span className={`severity severity-${alert.severity}`}>{alert.severity}</span></td>
                       <td><strong>{alert.equipmentId}</strong></td>
@@ -247,12 +613,72 @@ export default function App() {
                       <td>{alert.rule}</td>
                       <td>{alert.message}</td>
                       <td>{alert.detectedAt}</td>
-                      <td>{alert.acknowledged ? 'Acknowledged' : 'Active'}</td>
+                      <td>
+                        {alert.acknowledged ? (
+                          <>
+                            Acknowledged
+                            {alert.acknowledgedBy && (
+                              <span className="ack-meta"> by {alert.acknowledgedBy}</span>
+                            )}
+                            {alert.acknowledgementComment && (
+                              <span className="ack-meta">{alert.acknowledgementComment}</span>
+                            )}
+                          </>
+                        ) : (
+                          'Active'
+                        )}
+                      </td>
+                      <td>
+                        {!alert.acknowledged && (
+                          <button
+                            type="button"
+                            className="btn small"
+                            aria-label={`Acknowledge alert ${alert.rule} on ${alert.equipmentId}`}
+                            onClick={() => {
+                              setAckTarget(alert);
+                              setAckError(null);
+                              setAckNotice(null);
+                            }}
+                          >
+                            Acknowledge
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          )}
+        </section>
+
+        <section className="panel-card audit-card" aria-labelledby="audit-title">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Operator workflow</p>
+              <h2 id="audit-title">Audit trail</h2>
+            </div>
+            <p>{data.auditEvents.length} synthetic audit events</p>
+          </div>
+          {data.auditEvents.length === 0 ? (
+            <p className="empty-state">No audit events yet. Acknowledgements will appear here.</p>
+          ) : (
+            <ul className="audit-list">
+              {data.auditEvents.map((event) => (
+                <li key={event.id}>
+                  <div className="audit-main">
+                    <strong>{event.action}</strong>
+                    <span>
+                      {event.entityType} {event.entityId}
+                    </span>
+                  </div>
+                  <p>{event.details}</p>
+                  <small>
+                    {formatAuditTime(event.timestamp)} · {event.actor}
+                  </small>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </main>

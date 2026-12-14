@@ -7,10 +7,12 @@ React and TypeScript dashboard foundation for ProcessLens, a synthetic equipment
 ## What is included
 
 - Equipment status cards for synthetic etch, lithography, metrology, and deposition tools
-- Equipment and lot filters
+- Equipment, lot, recipe and shift filters
+- Equipment and lot drill-down summaries
 - Simulation scenarios for normal variation, drift, spike, and missing data
 - Accessible SVG SPC trend chart with center line and upper/lower control limits
-- SPC alerts table with severity, rule, equipment, lot, and acknowledgement state
+- SPC alerts table with acknowledgement form, operator comments and audit trail
+- CSV, JSON and KNIME-compatible measurement exports
 - Typed dashboard API client
 - Graceful built-in synthetic demo-data fallback when the API is unavailable or returns an unexpected payload
 - Responsive, keyboard-accessible interface with no external UI component dependency
@@ -32,7 +34,7 @@ The dashboard works without the backend. If `/api/dashboard` cannot be reached, 
 By default the web app requests:
 
 ```http
-GET /api/dashboard?equipmentId=all&lotId=all&scenario=normal
+GET /api/dashboard?equipmentId=all&lotId=all&scenario=normal&recipe=all&shift=all
 ```
 
 During development, Vite proxies `/api` to `http://127.0.0.1:5080`. Override the proxy target when starting Vite:
