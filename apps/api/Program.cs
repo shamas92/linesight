@@ -3,15 +3,15 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
-using ProcessLens.Api.Contracts;
-using ProcessLens.Api.Data;
+using LineSight.Api.Contracts;
+using LineSight.Api.Data;
 using Microsoft.EntityFrameworkCore;
-using ProcessLens.Api.Data.Persistence;
-using ProcessLens.Api.Domain;
-using ProcessLens.Api.Ingestion;
-using ProcessLens.Api.Services;
-using ProcessLens.Api.Auth;
-using ProcessLens.Api.Observability;
+using LineSight.Api.Data.Persistence;
+using LineSight.Api.Domain;
+using LineSight.Api.Ingestion;
+using LineSight.Api.Services;
+using LineSight.Api.Auth;
+using LineSight.Api.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +21,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
     {
-        Title = "ProcessLens API",
+        Title = "LineSight API",
         Version = "v1",
         Description = "Synthetic equipment-data and statistical process control API. " +
                       "All seeded and simulated data is synthetic."
@@ -53,20 +53,20 @@ builder.Services.AddCors(options =>
     });
 });
 
-var processLensConnectionString =
-    builder.Configuration.GetConnectionString("ProcessLens");
-var usePostgreSql = !string.IsNullOrWhiteSpace(processLensConnectionString);
+var lineSightConnectionString =
+    builder.Configuration.GetConnectionString("LineSight");
+var usePostgreSql = !string.IsNullOrWhiteSpace(lineSightConnectionString);
 
 if (usePostgreSql)
 {
-    builder.Services.AddDbContext<ProcessLensDbContext>(options =>
-        options.UseNpgsql(processLensConnectionString));
-    builder.Services.AddScoped<IProcessLensRepository, EfProcessLensRepository>();
+    builder.Services.AddDbContext<LineSightDbContext>(options =>
+        options.UseNpgsql(lineSightConnectionString));
+    builder.Services.AddScoped<ILineSightRepository, EfLineSightRepository>();
     builder.Services.AddScoped<IMeasurementIngestionStore, EfMeasurementIngestionStore>();
 }
 else
 {
-    builder.Services.AddSingleton<IProcessLensRepository, InMemoryProcessLensRepository>();
+    builder.Services.AddSingleton<ILineSightRepository, InMemoryLineSightRepository>();
     builder.Services.AddSingleton<IMeasurementIngestionStore, InMemoryMeasurementIngestionStore>();
 }
 
@@ -84,16 +84,16 @@ const string DummyPasswordHash =
     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 builder.Services.AddSingleton(authOptions);
 builder.Services.AddSingleton<JwtTokenService>();
-builder.Services.AddSingleton<ProcessLensMetrics>();
+builder.Services.AddSingleton<LineSightMetrics>();
 
 var app = builder.Build();
 
 if (usePostgreSql)
 {
     using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<ProcessLensDbContext>();
+    var db = scope.ServiceProvider.GetRequiredService<LineSightDbContext>();
     await db.Database.MigrateAsync();
-    await ProcessLensSeedInitializer.InitializeAsync(db);
+    await LineSightSeedInitializer.InitializeAsync(db);
 }
 
 app.UseExceptionHandler();
@@ -101,7 +101,7 @@ app.UseMiddleware<ObservabilityMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("/swagger/v1/swagger.json", "ProcessLens API v1");
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "LineSight API v1");
     options.RoutePrefix = "swagger";
 });
 app.UseCors("LocalFrontend");
@@ -109,7 +109,7 @@ app.UseMiddleware<AuthMiddleware>();
 
 app.MapGet("/health", () => Results.Ok(new HealthResponse(
         "Healthy",
-        "ProcessLens.Api",
+        "LineSight.Api",
         "Synthetic",
         DateTimeOffset.UtcNow)))
     .WithName("GetHealth")
@@ -118,7 +118,7 @@ app.MapGet("/health", () => Results.Ok(new HealthResponse(
 
 app.MapGet("/health/live", () => Results.Ok(new HealthResponse(
         "Alive",
-        "ProcessLens.Api",
+        "LineSight.Api",
         "Synthetic",
         DateTimeOffset.UtcNow)))
     .WithName("GetHealthLive")
@@ -126,7 +126,7 @@ app.MapGet("/health/live", () => Results.Ok(new HealthResponse(
     .Produces<HealthResponse>(StatusCodes.Status200OK);
 
 app.MapGet("/health/ready", async (
-        IProcessLensRepository repository,
+        ILineSightRepository repository,
         IServiceProvider services,
         CancellationToken cancellationToken) =>
     {
@@ -136,7 +136,7 @@ app.MapGet("/health/ready", async (
             var database = "not-configured";
             if (usePostgreSql)
             {
-                var db = services.GetRequiredService<ProcessLensDbContext>();
+                var db = services.GetRequiredService<LineSightDbContext>();
                 if (!await db.Database.CanConnectAsync(cancellationToken))
                 {
                     return Results.Problem(
@@ -163,7 +163,7 @@ app.MapGet("/health/ready", async (
     .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
 app.MapGet("/metrics", (
-        ProcessLensMetrics metrics, IProcessLensRepository repository) =>
+        LineSightMetrics metrics, ILineSightRepository repository) =>
     {
         var openAlerts = repository.GetAlerts(
             new AlertQuery(Acknowledged: false, Take: 500)).Count;
@@ -186,7 +186,7 @@ app.MapPost("/api/auth/login", (
             // Authorization is bypassed in this mode, so it is not a
             // security boundary. Enable Auth and configure real users and a
             // signing key for any shared deployment.
-            var demo = new AuthenticatedUser("demo-operator", ProcessLensRole.Operator);
+            var demo = new AuthenticatedUser("demo-operator", LineSightRole.Operator);
             var (demoToken, demoExpiry) = tokens.Issue(demo);
             return Results.Ok(new LoginResponse(
                 demoToken, "Bearer", demoExpiry, demo.Username, demo.Role.ToString()));
@@ -226,7 +226,7 @@ app.MapGet("/api/auth/me", (HttpContext context, AuthOptions auth) =>
         if (!auth.Enabled)
         {
             return Results.Ok(new AuthMeResponse(
-                false, "demo-operator", nameof(ProcessLensRole.Operator)));
+                false, "demo-operator", nameof(LineSightRole.Operator)));
         }
         var user = AuthMiddleware.CurrentUser(context);
         return user is null
@@ -241,7 +241,7 @@ app.MapGet("/api/auth/me", (HttpContext context, AuthOptions auth) =>
     .Produces<AuthMeResponse>(StatusCodes.Status200OK)
     .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-app.MapGet("/api/equipment", (IProcessLensRepository repository) =>
+app.MapGet("/api/equipment", (ILineSightRepository repository) =>
     {
         var equipment = repository.GetEquipment()
             .Select(item => ToEquipmentResponse(repository, item))
@@ -252,7 +252,7 @@ app.MapGet("/api/equipment", (IProcessLensRepository repository) =>
     .WithTags("Equipment")
     .Produces<IReadOnlyList<EquipmentResponse>>(StatusCodes.Status200OK);
 
-app.MapGet("/api/equipment/{id:guid}", (Guid id, IProcessLensRepository repository) =>
+app.MapGet("/api/equipment/{id:guid}", (Guid id, ILineSightRepository repository) =>
     {
         var equipment = repository.GetEquipmentById(id);
         return equipment is null
@@ -274,7 +274,7 @@ app.MapGet("/api/measurements", (
         DateTimeOffset? from,
         DateTimeOffset? to,
         int? take,
-        IProcessLensRepository repository) =>
+        ILineSightRepository repository) =>
     {
         var requestedTake = take ?? 100;
         if (requestedTake is < 1 or > 500)
@@ -313,7 +313,7 @@ app.MapGet("/api/alerts", (
         string? severity,
         bool? acknowledged,
         int? take,
-        IProcessLensRepository repository) =>
+        ILineSightRepository repository) =>
     {
         var requestedTake = take ?? 100;
         if (requestedTake is < 1 or > 500)
@@ -352,7 +352,7 @@ app.MapGet("/api/alerts", (
     .Produces<IReadOnlyList<AlertResponse>>(StatusCodes.Status200OK)
     .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
-app.MapGet("/api/lots", (IProcessLensRepository repository) =>
+app.MapGet("/api/lots", (ILineSightRepository repository) =>
         Results.Ok(repository.GetLots()
             .Select(lot => ToLotResponse(repository, lot))
             .ToArray()))
@@ -360,7 +360,7 @@ app.MapGet("/api/lots", (IProcessLensRepository repository) =>
     .WithTags("Lots")
     .Produces<IReadOnlyList<LotResponse>>(StatusCodes.Status200OK);
 
-app.MapGet("/api/lots/{id:guid}", (Guid id, IProcessLensRepository repository) =>
+app.MapGet("/api/lots/{id:guid}", (Guid id, ILineSightRepository repository) =>
     {
         var lot = repository.GetLotById(id);
         return lot is null
@@ -375,7 +375,7 @@ app.MapGet("/api/lots/{id:guid}", (Guid id, IProcessLensRepository repository) =
     .Produces<LotDetailResponse>(StatusCodes.Status200OK)
     .ProducesProblem(StatusCodes.Status404NotFound);
 
-app.MapGet("/api/equipment/{id:guid}/detail", (Guid id, IProcessLensRepository repository) =>
+app.MapGet("/api/equipment/{id:guid}/detail", (Guid id, ILineSightRepository repository) =>
     {
         var equipment = repository.GetEquipmentById(id);
         if (equipment is null)
@@ -420,7 +420,7 @@ app.MapGet("/api/equipment/{id:guid}/detail", (Guid id, IProcessLensRepository r
 app.MapGet("/api/audit-events", (
         Guid? entityId,
         int? take,
-        IProcessLensRepository repository) =>
+        ILineSightRepository repository) =>
     {
         var requestedTake = take ?? 100;
         if (requestedTake is < 1 or > 500)
@@ -445,7 +445,7 @@ app.MapPost("/api/alerts/{id:guid}/acknowledge", (
         AcknowledgeAlertRequest request,
         HttpContext context,
         AuthOptions auth,
-        IProcessLensRepository repository) =>
+        ILineSightRepository repository) =>
     {
         // With auth enabled the actor is the token username; any body actor
         // is ignored so acknowledgements cannot be attributed to someone else.
@@ -495,7 +495,7 @@ app.MapGet("/api/exports/measurements", (
         Guid? equipmentId,
         Guid? lotId,
         int? take,
-        IProcessLensRepository repository) =>
+        ILineSightRepository repository) =>
     {
         var normalizedFormat = string.IsNullOrWhiteSpace(format)
             ? "csv"
@@ -545,7 +545,7 @@ app.MapGet("/api/exports/measurements", (
                 payload,
                 new JsonSerializerOptions(JsonSerializerDefaults.Web));
             return Results.File(
-                bytes, "application/json", "processlens-measurements.json");
+                bytes, "application/json", "linesight-measurements.json");
         }
 
         var csv = new StringBuilder();
@@ -571,8 +571,8 @@ app.MapGet("/api/exports/measurements", (
             Encoding.UTF8.GetBytes(csv.ToString()),
             "text/csv",
             normalizedFormat == "knime"
-                ? "processlens-measurements-knime.csv"
-                : "processlens-measurements.csv");
+                ? "linesight-measurements-knime.csv"
+                : "linesight-measurements.csv");
     })
     .WithName("ExportMeasurements")
     .WithTags("Exports")
@@ -615,7 +615,7 @@ app.MapGet("/api/dashboard", (
         string? scenario,
         string? recipe,
         string? shift,
-        IProcessLensRepository repository) =>
+        ILineSightRepository repository) =>
     {
         var normalizedScenario = string.IsNullOrWhiteSpace(scenario)
             ? "normal"
@@ -824,7 +824,7 @@ app.MapPost("/api/measurements/batch", async (
         HttpRequest httpRequest,
         MeasurementBatchIngestionRequest request,
         IMeasurementIngestionService ingestion,
-        IProcessLensRepository repository,
+        ILineSightRepository repository,
         CancellationToken cancellationToken) =>
     {
         var key = httpRequest.Headers["Idempotency-Key"].FirstOrDefault();
@@ -891,7 +891,7 @@ app.MapPost("/api/measurements/batch", async (
 app.Run();
 
 static EquipmentResponse ToEquipmentResponse(
-    IProcessLensRepository repository,
+    ILineSightRepository repository,
     Equipment equipment)
 {
     var sensors = repository.GetSensors(equipment.Id);
@@ -914,7 +914,7 @@ static EquipmentResponse ToEquipmentResponse(
 }
 
 
-static LotResponse ToLotResponse(IProcessLensRepository repository, Lot lot)
+static LotResponse ToLotResponse(ILineSightRepository repository, Lot lot)
 {
     var measurements = repository.GetMeasurements(
         new MeasurementQuery(LotId: lot.Id, Take: 500));
@@ -947,7 +947,7 @@ static LotResponse ToLotResponse(IProcessLensRepository repository, Lot lot)
 }
 
 static LotDetailResponse ToLotDetailResponse(
-    IProcessLensRepository repository,
+    ILineSightRepository repository,
     Lot lot)
 {
     var summary = ToLotResponse(repository, lot);

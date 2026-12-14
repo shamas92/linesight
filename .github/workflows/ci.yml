@@ -24,9 +24,9 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - name: Build API
-        run: dotnet build apps/api/ProcessLens.Api.csproj --configuration Release
+        run: dotnet build apps/api/LineSight.Api.csproj --configuration Release
       - name: Run API tests
-        run: dotnet test tests/api/ProcessLens.Api.Tests.csproj --configuration Release --filter "Category!=Integration"
+        run: dotnet test tests/api/LineSight.Api.Tests.csproj --configuration Release --filter "Category!=Integration"
 
   api-integration:
     runs-on: ubuntu-latest
@@ -36,7 +36,7 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - name: Run PostgreSQL Testcontainers tests
-        run: dotnet test tests/api/ProcessLens.Api.Tests.csproj --configuration Release --filter "Category=Integration"
+        run: dotnet test tests/api/LineSight.Api.Tests.csproj --configuration Release --filter "Category=Integration"
 
   web:
     runs-on: ubuntu-latest
@@ -77,7 +77,7 @@ jobs:
           python-version: "3.12"
       - name: Start API (in-memory synthetic data)
         run: |
-          dotnet run --project apps/api/ProcessLens.Api.csproj --configuration Release --urls http://127.0.0.1:5080 > api.log 2>&1 &
+          dotnet run --project apps/api/LineSight.Api.csproj --configuration Release --urls http://127.0.0.1:5080 > api.log 2>&1 &
           echo $! > api.pid
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:5080/health/live > /dev/null 2>&1 || curl -fsS http://127.0.0.1:5080/health > /dev/null 2>&1; then

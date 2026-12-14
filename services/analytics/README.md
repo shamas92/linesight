@@ -1,4 +1,4 @@
-# ProcessLens Analytics
+# LineSight Analytics
 
 Deterministic synthetic equipment-sensor simulation plus statistical process
 control (SPC) calculations and Western Electric / Nelson-style rule checks.
@@ -15,7 +15,7 @@ the same flag.
 Pure Python standard library, no third-party dependencies, Python 3.10+.
 
 ```text
-processlens_analytics/
+linesight_analytics/
   models.py     SensorReading, AnomalyEvent, ControlLimits, Capability,
                 SpcSummary records (all labelled synthetic)
   simulator.py  Seeded sensor simulator with labelled fault scenarios
@@ -90,19 +90,19 @@ one event per cluster rather than one per endpoint.
 ## Commands
 
 Run from this folder (`services/analytics`). No install step is needed;
-optionally `pip install -e .` provides the `processlens-analytics` command.
+optionally `pip install -e .` provides the `linesight-analytics` command.
 
 ```bash
 # Demo dataset as JSON (readings + events + SPC summary)
-python3 -m processlens_analytics generate --seed 42 --count 120 \
+python3 -m linesight_analytics generate --seed 42 --count 120 \
     --format json --output sample.json
 
 # Readings only, as CSV
-python3 -m processlens_analytics generate --format csv --output sample.csv
+python3 -m linesight_analytics generate --format csv --output sample.csv
 
 # Straight to stdout, or plain normal-operation data
-python3 -m processlens_analytics generate --format json
-python3 -m processlens_analytics generate --no-scenarios --count 60
+python3 -m linesight_analytics generate --format json
+python3 -m linesight_analytics generate --no-scenarios --count 60
 
 # Tests
 python3 -m unittest discover -s tests -v
@@ -117,7 +117,7 @@ Cp/Cpk and the rule checks can be demonstrated end to end.
 ## Module API
 
 ```python
-from processlens_analytics import (
+from linesight_analytics import (
     ScenarioSegment, SimulatorConfig, evaluate_rules, extract_values,
     generate_demo, simulate, summarize, write_json,
 )

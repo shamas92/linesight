@@ -1,14 +1,14 @@
-# ProcessLens
+# LineSight
 
-[![CI](https://github.com/shamas92/processlens/actions/workflows/ci.yml/badge.svg)](https://github.com/shamas92/processlens/actions/workflows/ci.yml)
+[![CI](https://github.com/shamas92/linesight/actions/workflows/ci.yml/badge.svg)](https://github.com/shamas92/linesight/actions/workflows/ci.yml)
 
-ProcessLens is a synthetic equipment-data and statistical process control (SPC) platform. It simulates manufacturing equipment, detects process drift and abnormal sensor behaviour, and presents the evidence in an operator dashboard.
+LineSight is a synthetic equipment-data and statistical process control (SPC) platform. It simulates manufacturing equipment, detects process drift and abnormal sensor behaviour, and presents the evidence in an operator dashboard. (Renamed from ProcessLens in December 2026.)
 
-> All equipment, lots, measurements and alerts in this repository are synthetic. ProcessLens does not contain or claim access to real factory or semiconductor-fab data.
+> All equipment, lots, measurements and alerts in this repository are synthetic. LineSight does not contain or claim access to real factory or semiconductor-fab data.
 
-**Live synthetic demo:** https://processlens-plum.vercel.app (dashboard with built-in synthetic demo data; sign in locally in demo mode, or run the API with Docker Compose for the full authenticated workflow).
+**Live synthetic demo:** https://linesight-zeta.vercel.app (dashboard with built-in synthetic demo data; sign in locally in demo mode, or run the API with Docker Compose for the full authenticated workflow).
 
-![ProcessLens dashboard](docs/images/dashboard.png)
+![LineSight dashboard](docs/images/dashboard.png)
 
 ## What I built
 
@@ -53,7 +53,7 @@ ASP.NET Core API ---------> PostgreSQL
 React/TypeScript dashboard
 ```
 
-When `ConnectionStrings__ProcessLens` is configured, the API uses EF Core with PostgreSQL, applies the checked-in migrations on startup, seeds synthetic data on first start, and stores idempotent ingestion batches transactionally. Without a connection string it falls back to seeded in-memory data for local demos and tests.
+When `ConnectionStrings__LineSight` is configured, the API uses EF Core with PostgreSQL, applies the checked-in migrations on startup, seeds synthetic data on first start, and stores idempotent ingestion batches transactionally. Without a connection string it falls back to seeded in-memory data for local demos and tests.
 
 ## Repository layout
 

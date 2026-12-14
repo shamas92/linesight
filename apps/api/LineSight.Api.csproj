@@ -4,8 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>ProcessLens.Api</RootNamespace>
-    <AssemblyName>ProcessLens.Api</AssemblyName>
+    <RootNamespace>LineSight.Api</RootNamespace>
+    <AssemblyName>LineSight.Api</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

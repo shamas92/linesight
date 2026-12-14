@@ -1,7 +1,7 @@
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 using Xunit;
 
-namespace ProcessLens.Api.Tests;
+namespace LineSight.Api.Tests;
 
 public sealed class SpcEvaluatorTests
 {

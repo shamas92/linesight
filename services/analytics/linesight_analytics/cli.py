@@ -2,10 +2,10 @@
 
 Examples (from ``services/analytics``)::
 
-    python -m processlens_analytics generate --seed 42 --count 120 \
+    python -m linesight_analytics generate --seed 42 --count 120 \
         --format json --output sample.json
-    python -m processlens_analytics generate --format csv --output sample.csv
-    python -m processlens_analytics generate --format json   # to stdout
+    python -m linesight_analytics generate --format csv --output sample.csv
+    python -m linesight_analytics generate --format json   # to stdout
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ DEMO_SIGMA = 1.5
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="processlens-analytics",
+        prog="linesight-analytics",
         description=(
             "Generate deterministic synthetic equipment-sensor data with "
             "SPC summary and rule events. All output is synthetic."

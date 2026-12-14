@@ -18,10 +18,10 @@ jobs:
       matrix:
         include:
           - name: api
-            image: ghcr.io/shamas92/processlens-api
+            image: ghcr.io/shamas92/linesight-api
             dockerfile: infra/docker/api.Dockerfile
           - name: web
-            image: ghcr.io/shamas92/processlens-web
+            image: ghcr.io/shamas92/linesight-web
             dockerfile: infra/docker/web.Dockerfile
     steps:
       - uses: actions/checkout@v4

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ProcessLens.Api.Ingestion;
+namespace LineSight.Api.Ingestion;
 
 /// <summary>
 /// Deterministic canonicalisation and SHA-256 fingerprinting. Item order,
@@ -18,14 +18,14 @@ public static class MeasurementIngestionFingerprint
         var canonicalItems = items
             .Select(CanonicalItem)
             .OrderBy(value => value, StringComparer.Ordinal);
-        return Sha256Hex("processlens.measurement-batch.v1\n" +
+        return Sha256Hex("linesight.measurement-batch.v1\n" +
                          string.Join("\n", canonicalItems));
     }
 
     public static string ForItem(MeasurementIngestionItemRequest item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return Sha256Hex("processlens.measurement-item.v1\n" + CanonicalItem(item));
+        return Sha256Hex("linesight.measurement-item.v1\n" + CanonicalItem(item));
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public static class MeasurementIngestionFingerprint
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(naturalKey);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(
-            "processlens.measurement-id.v1\n" + naturalKey));
+            "linesight.measurement-id.v1\n" + naturalKey));
         var bytes = hash[..16];
         // Mark as a version-5-style, RFC 4122 variant UUID for readability.
         bytes[6] = (byte)((bytes[6] & 0x0f) | 0x50);

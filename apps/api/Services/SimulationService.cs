@@ -1,8 +1,8 @@
-using ProcessLens.Api.Contracts;
-using ProcessLens.Api.Data;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Contracts;
+using LineSight.Api.Data;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Services;
+namespace LineSight.Api.Services;
 
 public sealed record SimulationValidationError(string Field, string Message);
 
@@ -13,7 +13,7 @@ public sealed record SimulationResult(
     public bool IsValid => Errors.Count == 0 && Response is not null;
 }
 
-public sealed class SimulationService(IProcessLensRepository repository)
+public sealed class SimulationService(ILineSightRepository repository)
 {
     private static readonly string[] SupportedScenarios =
     [

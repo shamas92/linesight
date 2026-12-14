@@ -11,7 +11,7 @@ infrastructure task was not allowed to edit the `.csproj`. Both `.cs` files are
 therefore wrapped in:
 
 ```csharp
-#if PROCESSLENS_INTEGRATION_TESTS
+#if LINESIGHT_INTEGRATION_TESTS
 ```
 
 That keeps the existing unit/API suite compiling while preserving the intended
@@ -19,19 +19,19 @@ Testcontainers shape.
 
 ## Enablement checklist
 
-When persistence is implemented, update `tests/api/ProcessLens.Api.Tests.csproj`
+When persistence is implemented, update `tests/api/LineSight.Api.Tests.csproj`
 to add compatible package references, for example:
 
 - `Testcontainers.PostgreSql`
 - `Npgsql` (or the EF Core Npgsql provider, which brings it transitively)
 - `Microsoft.EntityFrameworkCore` if the migration test constructs the context directly
 
-Then define `PROCESSLENS_INTEGRATION_TESTS` for the integration run. One
+Then define `LINESIGHT_INTEGRATION_TESTS` for the integration run. One
 possible command, after the package references exist, is:
 
 ```bash
-dotnet test tests/api/ProcessLens.Api.Tests.csproj \
-  -p:DefineConstants=PROCESSLENS_INTEGRATION_TESTS \
+dotnet test tests/api/LineSight.Api.Tests.csproj \
+  -p:DefineConstants=LINESIGHT_INTEGRATION_TESTS \
   --filter "Category=Integration"
 ```
 
@@ -45,7 +45,7 @@ Testcontainers needs a reachable Docker daemon. On a machine without Docker,
 skip this category explicitly:
 
 ```bash
-dotnet test tests/api/ProcessLens.Api.Tests.csproj \
+dotnet test tests/api/LineSight.Api.Tests.csproj \
   --filter "Category!=Integration"
 ```
 

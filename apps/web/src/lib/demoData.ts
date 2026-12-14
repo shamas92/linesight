@@ -205,7 +205,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
     {
       id: 'AUD-DEMO-2',
       timestamp: '2026-12-14T09:30:00+01:00',
-      actor: 'ProcessLens simulator',
+      actor: 'LineSight simulator',
       action: 'Simulation generated',
       entityType: 'Scenario',
       entityId: filters.scenario,
@@ -214,7 +214,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
     {
       id: 'AUD-DEMO-1',
       timestamp: '2026-12-14T08:00:00+01:00',
-      actor: 'ProcessLens simulator',
+      actor: 'LineSight simulator',
       action: 'Demo data loaded',
       entityType: 'Dashboard',
       entityId: 'synthetic-demo',

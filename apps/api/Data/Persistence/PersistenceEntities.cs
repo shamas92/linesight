@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Data.Persistence;
+namespace LineSight.Api.Data.Persistence;
 
 /// <summary>
 /// EF Core persistence entities. These are deliberately separate from the

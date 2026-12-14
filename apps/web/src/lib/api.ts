@@ -12,8 +12,8 @@ import type {
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 const REQUEST_TIMEOUT_MS = 3500;
 
-export const ACCESS_TOKEN_KEY = 'processlens.accessToken';
-export const DEMO_USER_KEY = 'processlens.demoUser';
+export const ACCESS_TOKEN_KEY = 'linesight.accessToken';
+export const DEMO_USER_KEY = 'linesight.demoUser';
 
 /** Error carrying the HTTP status so callers can react to 401s. */
 export class ApiError extends Error {
@@ -232,9 +232,9 @@ export function exportUrl(format: ExportFormat): string {
 }
 
 const EXPORT_FILENAMES: Record<ExportFormat, string> = {
-  csv: 'processlens-measurements.csv',
-  json: 'processlens-measurements.json',
-  knime: 'processlens-knime.csv',
+  csv: 'linesight-measurements.csv',
+  json: 'linesight-measurements.json',
+  knime: 'linesight-knime.csv',
 };
 
 function filenameFromDisposition(header: string | null, fallback: string): string {

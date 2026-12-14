@@ -1,8 +1,8 @@
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Data;
+namespace LineSight.Api.Data;
 
-public sealed class InMemoryProcessLensRepository : IProcessLensRepository
+public sealed class InMemoryLineSightRepository : ILineSightRepository
 {
     private readonly object _gate = new();
     private readonly List<Equipment> _equipment;
@@ -13,12 +13,12 @@ public sealed class InMemoryProcessLensRepository : IProcessLensRepository
     private readonly List<AuditEvent> _auditEvents;
     private readonly List<SimulationRun> _simulationRuns = [];
 
-    public InMemoryProcessLensRepository()
+    public InMemoryLineSightRepository()
         : this(DateTimeOffset.UtcNow)
     {
     }
 
-    internal InMemoryProcessLensRepository(DateTimeOffset seedTime)
+    internal InMemoryLineSightRepository(DateTimeOffset seedTime)
     {
         var etch = new Equipment(
             Guid.Parse("10000000-0000-0000-0000-000000000001"),
@@ -115,7 +115,7 @@ public sealed class InMemoryProcessLensRepository : IProcessLensRepository
                 "SeededSyntheticData",
                 "Repository",
                 Guid.Empty,
-                "In-memory repository initialized with synthetic ProcessLens data only.")
+                "In-memory repository initialized with synthetic LineSight data only.")
         ];
     }
 

@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <RootNamespace>ProcessLens.Api.Tests</RootNamespace>
+    <RootNamespace>LineSight.Api.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\apps\api\ProcessLens.Api.csproj" />
+    <ProjectReference Include="..\..\apps\api\LineSight.Api.csproj" />
   </ItemGroup>
 
 </Project>

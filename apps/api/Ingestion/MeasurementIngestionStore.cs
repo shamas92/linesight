@@ -1,6 +1,6 @@
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Ingestion;
+namespace LineSight.Api.Ingestion;
 
 public sealed record PreparedMeasurementIngestionItem(
     MeasurementIngestionItemRequest Request,

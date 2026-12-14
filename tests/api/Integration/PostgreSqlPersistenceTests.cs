@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using ProcessLens.Api.Data.Persistence;
-using ProcessLens.Api.Domain;
-using ProcessLens.Api.Ingestion;
+using LineSight.Api.Data.Persistence;
+using LineSight.Api.Domain;
+using LineSight.Api.Ingestion;
 using Xunit;
 
-namespace ProcessLens.Api.Tests.Integration;
+namespace LineSight.Api.Tests.Integration;
 
 [Trait("Category", "Integration")]
 public sealed class PostgreSqlPersistenceTests
@@ -17,12 +17,12 @@ public sealed class PostgreSqlPersistenceTests
         _fixture = fixture;
     }
 
-    private ProcessLensDbContext CreateDbContext()
+    private LineSightDbContext CreateDbContext()
     {
-        var options = new DbContextOptionsBuilder<ProcessLensDbContext>()
+        var options = new DbContextOptionsBuilder<LineSightDbContext>()
             .UseNpgsql(_fixture.ConnectionString)
             .Options;
-        return new ProcessLensDbContext(options);
+        return new LineSightDbContext(options);
     }
 
     [Fact]
@@ -31,10 +31,10 @@ public sealed class PostgreSqlPersistenceTests
         await using var db = CreateDbContext();
         await db.Database.EnsureDeletedAsync();
         await db.Database.MigrateAsync();
-        await ProcessLensSeedInitializer.InitializeAsync(
+        await LineSightSeedInitializer.InitializeAsync(
             db, new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero));
 
-        var repository = new EfProcessLensRepository(db);
+        var repository = new EfLineSightRepository(db);
         Assert.Equal(3, repository.GetEquipment().Count);
         Assert.Equal(4, repository.GetSensors().Count);
         Assert.NotEmpty(repository.GetMeasurements(new Data.MeasurementQuery(Take: 10)));
@@ -66,10 +66,10 @@ public sealed class PostgreSqlPersistenceTests
         await using var db = CreateDbContext();
         await db.Database.EnsureDeletedAsync();
         await db.Database.MigrateAsync();
-        await ProcessLensSeedInitializer.InitializeAsync(
+        await LineSightSeedInitializer.InitializeAsync(
             db, new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero));
 
-        var repository = new EfProcessLensRepository(db);
+        var repository = new EfLineSightRepository(db);
         var sensor = repository.GetSensors().First();
         var service = new MeasurementIngestionService(
             new EfMeasurementIngestionStore(db),

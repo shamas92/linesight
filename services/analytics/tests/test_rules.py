@@ -1,9 +1,9 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from processlens_analytics.models import SensorReading
-from processlens_analytics.rules import RULE_DESCRIPTIONS, evaluate_rules
-from processlens_analytics.simulator import generate_demo
+from linesight_analytics.models import SensorReading
+from linesight_analytics.rules import RULE_DESCRIPTIONS, evaluate_rules
+from linesight_analytics.simulator import generate_demo
 
 START = datetime(2026, 1, 5, 8, 0, tzinfo=timezone.utc)
 

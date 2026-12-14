@@ -2,8 +2,8 @@ import math
 import statistics
 import unittest
 
-from processlens_analytics.simulator import generate_demo
-from processlens_analytics.spc import (
+from linesight_analytics.simulator import generate_demo
+from linesight_analytics.spc import (
     control_limits,
     extract_values,
     mean,

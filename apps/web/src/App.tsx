@@ -540,7 +540,7 @@ export default function App() {
     const { metric, unit } = data.controlLimits;
     if (format === 'json') {
       downloadBlob(
-        'processlens-measurements.json',
+        'linesight-measurements.json',
         JSON.stringify(
           {
             synthetic: true,
@@ -564,7 +564,7 @@ export default function App() {
       [m.timestamp, m.equipmentId, m.lotId, m.value, unit, metric, true].map(csvCell).join(','),
     );
     downloadBlob(
-      format === 'knime' ? 'processlens-knime.csv' : 'processlens-measurements.csv',
+      format === 'knime' ? 'linesight-knime.csv' : 'linesight-measurements.csv',
       [headers.join(','), ...rows].join('\n'),
       'text/csv',
     );
@@ -670,9 +670,9 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#main-content" aria-label="ProcessLens dashboard home">
-          <span className="brand-mark" aria-hidden="true">PL</span>
-          <strong>ProcessLens</strong>
+        <a className="brand" href="#main-content" aria-label="LineSight dashboard home">
+          <span className="brand-mark" aria-hidden="true">LS</span>
+          <strong>LineSight</strong>
         </a>
         <div className="header-status">
           <span className="synthetic-badge">Demo data</span>
@@ -1343,7 +1343,7 @@ export default function App() {
       )}
 
       <footer>
-        <strong>ProcessLens</strong>
+        <strong>LineSight</strong>
         <span>Demo data only.</span>
       </footer>
     </div>

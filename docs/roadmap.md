@@ -1,4 +1,4 @@
-# ProcessLens roadmap
+# LineSight roadmap
 
 ## Milestone 0.1 — Foundation
 

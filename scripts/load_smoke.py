@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load smoke test for ProcessLens (standard library only).
+"""Load smoke test for LineSight (standard library only).
 
 Sends a bounded number of GET requests at a fixed concurrency and reports
 status counts, latency percentiles and throughput. Exits non-zero when the

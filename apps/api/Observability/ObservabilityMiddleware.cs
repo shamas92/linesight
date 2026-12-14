@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ProcessLens.Api.Observability;
+namespace LineSight.Api.Observability;
 
 /// <summary>
 /// Correlation IDs, structured request logging (no bodies or secrets) and
@@ -10,10 +10,10 @@ namespace ProcessLens.Api.Observability;
 public sealed class ObservabilityMiddleware(
     RequestDelegate next,
     ILogger<ObservabilityMiddleware> logger,
-    ProcessLensMetrics metrics)
+    LineSightMetrics metrics)
 {
     public const string CorrelationHeader = "X-Correlation-ID";
-    public const string CorrelationItemKey = "ProcessLensCorrelationId";
+    public const string CorrelationItemKey = "LineSightCorrelationId";
 
     public async Task InvokeAsync(HttpContext context)
     {

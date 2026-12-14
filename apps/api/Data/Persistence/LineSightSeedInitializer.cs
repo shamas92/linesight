@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Data.Persistence;
+namespace LineSight.Api.Data.Persistence;
 
 /// <summary>
-/// Inserts the deterministic synthetic ProcessLens baseline only when the
-/// database has no ProcessLens rows yet. It never updates or tops up a
+/// Inserts the deterministic synthetic LineSight baseline only when the
+/// database has no LineSight rows yet. It never updates or tops up a
 /// partially populated database.
 /// </summary>
-public static class ProcessLensSeedInitializer
+public static class LineSightSeedInitializer
 {
     private static readonly Guid EtchId =
         Guid.Parse("10000000-0000-0000-0000-000000000001");
@@ -32,7 +32,7 @@ public static class ProcessLensSeedInitializer
         Guid.Parse("30000000-0000-0000-0000-000000000002");
 
     /// <summary>
-    /// Seeds synthetic data if every ProcessLens table is empty.
+    /// Seeds synthetic data if every LineSight table is empty.
     /// </summary>
     /// <param name="dbContext">Context connected to the migrated database.</param>
     /// <param name="seedTime">
@@ -43,7 +43,7 @@ public static class ProcessLensSeedInitializer
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns><see langword="true"/> when seed rows were inserted.</returns>
     public static async Task<bool> InitializeAsync(
-        ProcessLensDbContext dbContext,
+        LineSightDbContext dbContext,
         DateTimeOffset? seedTime = null,
         CancellationToken cancellationToken = default)
     {
@@ -79,7 +79,7 @@ public static class ProcessLensSeedInitializer
     }
 
     private static async Task<bool> HasAnyRowsAsync(
-        ProcessLensDbContext dbContext,
+        LineSightDbContext dbContext,
         CancellationToken cancellationToken) =>
         await dbContext.Equipment.AnyAsync(cancellationToken) ||
         await dbContext.Sensors.AnyAsync(cancellationToken) ||
@@ -238,7 +238,7 @@ public static class ProcessLensSeedInitializer
             "SeededSyntheticData",
             "Repository",
             Guid.Empty,
-            "PostgreSQL repository initialized with synthetic ProcessLens data only.")
+            "PostgreSQL repository initialized with synthetic LineSight data only.")
     ];
 
     private static Guid SeedMeasurementId(int sensorIndex, int measurementIndex) =>

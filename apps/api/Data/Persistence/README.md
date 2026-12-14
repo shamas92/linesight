@@ -1,4 +1,4 @@
-# ProcessLens PostgreSQL persistence
+# LineSight PostgreSQL persistence
 
 This folder contains the EF Core persistence layer. It is not wired into
 `Program.cs` yet; the main integration step owns package references, DI,
@@ -8,12 +8,12 @@ configuration and migrations.
 
 - `PersistenceEntities.cs` — EF entities, domain mapping and persistence-only
   idempotency keys.
-- `ProcessLensDbContext.cs` — PostgreSQL model, relationships, constraints
+- `LineSightDbContext.cs` — PostgreSQL model, relationships, constraints
   and indexes.
-- `EfProcessLensRepository.cs` — synchronous implementation of the existing
-  `IProcessLensRepository` contract.
-- `ProcessLensSeedInitializer.cs` — deterministic synthetic seed inserted
-  only when every ProcessLens table is empty.
+- `EfLineSightRepository.cs` — synchronous implementation of the existing
+  `ILineSightRepository` contract.
+- `LineSightSeedInitializer.cs` — deterministic synthetic seed inserted
+  only when every LineSight table is empty.
 
 ## Packages to add to the API project
 
@@ -34,7 +34,7 @@ Add a connection string such as:
 ```json
 {
   "ConnectionStrings": {
-    "ProcessLens": "Host=localhost;Port=5432;Database=processlens;Username=processlens;Password=processlens-local-only"
+    "LineSight": "Host=localhost;Port=5432;Database=linesight;Username=linesight;Password=linesight-local-only"
   }
 }
 ```
@@ -42,9 +42,9 @@ Add a connection string such as:
 Register the context and repository as scoped:
 
 ```csharp
-builder.Services.AddDbContext<ProcessLensDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("ProcessLens")));
-builder.Services.AddScoped<IProcessLensRepository, EfProcessLensRepository>();
+builder.Services.AddDbContext<LineSightDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("LineSight")));
+builder.Services.AddScoped<ILineSightRepository, EfLineSightRepository>();
 ```
 
 Important: `SimulationService` must also become scoped or transient. Leaving
@@ -56,9 +56,9 @@ separate initialization command:
 
 ```csharp
 using var scope = app.Services.CreateScope();
-var db = scope.ServiceProvider.GetRequiredService<ProcessLensDbContext>();
+var db = scope.ServiceProvider.GetRequiredService<LineSightDbContext>();
 await db.Database.MigrateAsync();
-await ProcessLensSeedInitializer.InitializeAsync(db);
+await LineSightSeedInitializer.InitializeAsync(db);
 ```
 
 ## Migrations
@@ -67,13 +67,13 @@ From the repository root, after adding the packages:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 8.0.*
-dotnet ef migrations add InitialProcessLens \
-  --project apps/api/ProcessLens.Api.csproj \
-  --startup-project apps/api/ProcessLens.Api.csproj \
+dotnet ef migrations add InitialLineSight \
+  --project apps/api/LineSight.Api.csproj \
+  --startup-project apps/api/LineSight.Api.csproj \
   --output-dir Data/Persistence/Migrations
 dotnet ef database update \
-  --project apps/api/ProcessLens.Api.csproj \
-  --startup-project apps/api/ProcessLens.Api.csproj
+  --project apps/api/LineSight.Api.csproj \
+  --startup-project apps/api/LineSight.Api.csproj
 ```
 
 ## Idempotency behaviour

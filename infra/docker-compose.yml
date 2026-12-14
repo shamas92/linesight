@@ -1,4 +1,4 @@
-name: processlens
+name: linesight
 
 # Local development/demo stack. Every record is synthetic; the default
 # password below is a local-only placeholder, not a real secret. Override it
@@ -8,18 +8,18 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-processlens}
-      POSTGRES_USER: ${POSTGRES_USER:-processlens}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-processlens-local-only}
-      PROCESSLENS_DATA_MODE: Synthetic
-      PROCESSLENS_SYNTHETIC_DATA: "true"
+      POSTGRES_DB: ${POSTGRES_DB:-linesight}
+      POSTGRES_USER: ${POSTGRES_USER:-linesight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-linesight-local-only}
+      LINESIGHT_DATA_MODE: Synthetic
+      LINESIGHT_SYNTHETIC_DATA: "true"
     labels:
-      com.processlens.data-mode: synthetic
-      com.processlens.component: postgres
+      com.linesight.data-mode: synthetic
+      com.linesight.component: postgres
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - processlens-postgres:/var/lib/postgresql/data
+      - linesight-postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
@@ -39,15 +39,15 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: http://+:8080
       # Consumed by the planned EF Core/Npgsql registration in the API.
-      ConnectionStrings__ProcessLens: >-
-        Host=postgres;Port=5432;Database=${POSTGRES_DB:-processlens};Username=${POSTGRES_USER:-processlens};Password=${POSTGRES_PASSWORD:-processlens-local-only}
-      PROCESSLENS_DATA_MODE: Synthetic
-      PROCESSLENS_SYNTHETIC_DATA: "true"
+      ConnectionStrings__LineSight: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB:-linesight};Username=${POSTGRES_USER:-linesight};Password=${POSTGRES_PASSWORD:-linesight-local-only}
+      LINESIGHT_DATA_MODE: Synthetic
+      LINESIGHT_SYNTHETIC_DATA: "true"
     labels:
-      com.processlens.data-mode: synthetic
-      com.processlens.component: api
+      com.linesight.data-mode: synthetic
+      com.linesight.component: api
     ports:
-      - "${PROCESSLENS_API_PORT:-5080}:8080"
+      - "${LINESIGHT_API_PORT:-5080}:8080"
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
       interval: 10s
@@ -66,15 +66,15 @@ services:
       api:
         condition: service_healthy
     environment:
-      PROCESSLENS_DATA_MODE: Synthetic
-      PROCESSLENS_SYNTHETIC_DATA: "true"
+      LINESIGHT_DATA_MODE: Synthetic
+      LINESIGHT_SYNTHETIC_DATA: "true"
       PORT: "80"
       API_UPSTREAM: api:8080
     labels:
-      com.processlens.data-mode: synthetic
-      com.processlens.component: web
+      com.linesight.data-mode: synthetic
+      com.linesight.component: web
     ports:
-      - "${PROCESSLENS_WEB_PORT:-5173}:80"
+      - "${LINESIGHT_WEB_PORT:-5173}:80"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
       interval: 10s
@@ -83,6 +83,6 @@ services:
       start_period: 5s
 
 volumes:
-  processlens-postgres:
+  linesight-postgres:
     labels:
-      com.processlens.data-mode: synthetic
+      com.linesight.data-mode: synthetic

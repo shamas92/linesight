@@ -1,15 +1,15 @@
-using ProcessLens.Api.Data;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Data;
+using LineSight.Api.Domain;
 using Xunit;
 
-namespace ProcessLens.Api.Tests;
+namespace LineSight.Api.Tests;
 
 public sealed class RepositoryTests
 {
     [Fact]
     public void SeededRepository_ContainsSyntheticEquipmentSensorsAndMeasurements()
     {
-        var repository = new InMemoryProcessLensRepository();
+        var repository = new InMemoryLineSightRepository();
 
         var equipment = repository.GetEquipment();
         var sensors = repository.GetSensors();
@@ -25,7 +25,7 @@ public sealed class RepositoryTests
     [Fact]
     public void GetMeasurements_FiltersByEquipmentAndOrdersNewestFirst()
     {
-        var repository = new InMemoryProcessLensRepository();
+        var repository = new InMemoryLineSightRepository();
         var equipment = repository.GetEquipment().First();
 
         var measurements = repository.GetMeasurements(
@@ -42,7 +42,7 @@ public sealed class RepositoryTests
     [Fact]
     public void GetEquipmentById_ReturnsNullForUnknownEquipment()
     {
-        var repository = new InMemoryProcessLensRepository();
+        var repository = new InMemoryLineSightRepository();
 
         Assert.Null(repository.GetEquipmentById(Guid.NewGuid()));
     }
@@ -50,7 +50,7 @@ public sealed class RepositoryTests
     [Fact]
     public void GetAlerts_FiltersAcknowledgedState()
     {
-        var repository = new InMemoryProcessLensRepository();
+        var repository = new InMemoryLineSightRepository();
 
         var openAlerts = repository.GetAlerts(new AlertQuery(Acknowledged: false));
         var acknowledgedAlerts = repository.GetAlerts(new AlertQuery(Acknowledged: true));

@@ -1,4 +1,4 @@
-"""ProcessLens analytics: synthetic sensor simulation and SPC checks.
+"""LineSight analytics: synthetic sensor simulation and SPC checks.
 
 All data produced by this package is synthetic and labelled as such.
 """

@@ -1,6 +1,6 @@
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Contracts;
+namespace LineSight.Api.Contracts;
 
 public sealed record HealthResponse(
     string Status,

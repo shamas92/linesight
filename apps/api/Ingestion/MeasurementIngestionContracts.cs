@@ -1,6 +1,6 @@
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Ingestion;
+namespace LineSight.Api.Ingestion;
 
 /// <summary>
 /// Wire contract for one client-supplied measurement. ClientMeasurementId is

@@ -1,8 +1,8 @@
-using ProcessLens.Api.Domain;
-using ProcessLens.Api.Ingestion;
+using LineSight.Api.Domain;
+using LineSight.Api.Ingestion;
 using Xunit;
 
-namespace ProcessLens.Api.Tests.Ingestion;
+namespace LineSight.Api.Tests.Ingestion;
 
 public sealed class MeasurementIngestionServiceTests
 {

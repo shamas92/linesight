@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace ProcessLens.Api.Data.Persistence.Migrations
+namespace LineSight.Api.Data.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

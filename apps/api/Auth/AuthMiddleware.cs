@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ProcessLens.Api.Auth;
+namespace LineSight.Api.Auth;
 
 /// <summary>
 /// Role authorization for /api/* when Auth:Enabled is true.
@@ -10,7 +10,7 @@ namespace ProcessLens.Api.Auth;
 public sealed class AuthMiddleware(
     RequestDelegate next, AuthOptions options, JwtTokenService tokens)
 {
-    public const string UserItemKey = "ProcessLensUser";
+    public const string UserItemKey = "LineSightUser";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -59,19 +59,19 @@ public sealed class AuthMiddleware(
                !path.StartsWith("/api", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static ProcessLensRole RequiredRole(HttpRequest request)
+    private static LineSightRole RequiredRole(HttpRequest request)
     {
         var path = request.Path.Value ?? string.Empty;
         if (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
         {
-            return ProcessLensRole.Viewer;
+            return LineSightRole.Viewer;
         }
         if (path.Equals("/api/simulations/run", StringComparison.OrdinalIgnoreCase))
         {
-            return ProcessLensRole.Admin;
+            return LineSightRole.Admin;
         }
         // Acknowledgement, measurement ingestion and any other /api write.
-        return ProcessLensRole.Operator;
+        return LineSightRole.Operator;
     }
 
     private static string? BearerToken(HttpRequest request)

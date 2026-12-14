@@ -1,7 +1,7 @@
 import unittest
 from datetime import timedelta
 
-from processlens_analytics.simulator import (
+from linesight_analytics.simulator import (
     ScenarioSegment,
     SimulatorConfig,
     default_demo_segments,

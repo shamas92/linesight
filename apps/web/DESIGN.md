@@ -1,4 +1,4 @@
-# ProcessLens web design — Cleanroom Light
+# LineSight web design — Cleanroom Light
 
 Operate-mode operator dashboard. Quiet chrome, one bright moment: the SPC chart.
 All data shown is synthetic and labelled as such.

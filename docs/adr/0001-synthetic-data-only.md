@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-ProcessLens demonstrates equipment-data and SPC software inspired by real
+LineSight demonstrates equipment-data and SPC software inspired by real
 manufacturing experience, but it has no access to any real factory, fab or
 customer data, and must never imply that it does.
 

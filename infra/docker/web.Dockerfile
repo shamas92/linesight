@@ -16,14 +16,14 @@ FROM nginx:1.27-alpine AS runtime
 COPY infra/docker/web.nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 
-ENV PROCESSLENS_DATA_MODE=Synthetic \
-    PROCESSLENS_SYNTHETIC_DATA=true \
+ENV LINESIGHT_DATA_MODE=Synthetic \
+    LINESIGHT_SYNTHETIC_DATA=true \
     PORT=80 \
     API_UPSTREAM=api:8080
 
-LABEL org.opencontainers.image.title="ProcessLens Web" \
+LABEL org.opencontainers.image.title="LineSight Web" \
       org.opencontainers.image.description="Synthetic equipment-data and SPC dashboard; contains no real factory data" \
-      com.processlens.data-mode="synthetic"
+      com.linesight.data-mode="synthetic"
 
 EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \

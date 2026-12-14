@@ -1,6 +1,6 @@
-# ProcessLens Web
+# LineSight Web
 
-React and TypeScript dashboard foundation for ProcessLens, a synthetic equipment-data and statistical process control (SPC) flagship project.
+React and TypeScript dashboard foundation for LineSight, a synthetic equipment-data and statistical process control (SPC) flagship project.
 
 > **Synthetic data only.** Equipment, lots, recipes, measurements, alerts, yields, and timestamps in the demo dataset are invented for software demonstration and testing. They do not represent a real fab, plant, customer, operator, or production process.
 

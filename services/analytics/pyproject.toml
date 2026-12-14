@@ -3,14 +3,14 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "processlens-analytics"
+name = "linesight-analytics"
 version = "0.1.0"
-description = "Deterministic synthetic equipment-sensor simulator and SPC rule checks for ProcessLens. All generated data is synthetic."
+description = "Deterministic synthetic equipment-sensor simulator and SPC rule checks for LineSight. All generated data is synthetic."
 requires-python = ">=3.10"
 dependencies = []
 
 [project.scripts]
-processlens-analytics = "processlens_analytics.cli:main"
+linesight-analytics = "linesight_analytics.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["processlens_analytics*"]
+include = ["linesight_analytics*"]

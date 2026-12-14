@@ -1,6 +1,6 @@
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Data;
+namespace LineSight.Api.Data;
 
 public sealed record MeasurementQuery(
     Guid? EquipmentId = null,
@@ -17,13 +17,13 @@ public sealed record AlertQuery(
     int Take = 100);
 
 /// <summary>
-/// Persistence boundary for ProcessLens.
+/// Persistence boundary for LineSight.
 ///
 /// The first implementation is deliberately in-memory and seeded with synthetic
 /// data. PostgreSQL/EF Core can replace it later without changing endpoint or
 /// simulation code.
 /// </summary>
-public interface IProcessLensRepository
+public interface ILineSightRepository
 {
     IReadOnlyList<Equipment> GetEquipment();
 

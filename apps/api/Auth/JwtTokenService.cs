@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace ProcessLens.Api.Auth;
+namespace LineSight.Api.Auth;
 
 /// <summary>
 /// Minimal HS256 JWT issuer/validator implemented on the BCL so no extra
@@ -10,14 +10,14 @@ namespace ProcessLens.Api.Auth;
 /// </summary>
 public sealed class JwtTokenService
 {
-    public const string Issuer = "processlens";
-    public const string Audience = "processlens-web";
+    public const string Issuer = "linesight";
+    public const string Audience = "linesight-web";
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(8);
 
     // Demo-only key used solely to mint the uniform demo token while auth is
     // disabled. It must never be used to protect a real deployment.
     private const string DemoSigningKey =
-        "processlens-demo-signing-key-not-for-production";
+        "linesight-demo-signing-key-not-for-production";
 
     private readonly byte[] _key;
 
@@ -109,7 +109,7 @@ public sealed class JwtTokenService
             var username = root.GetProperty("name").GetString();
             var roleText = root.GetProperty("role").GetString();
             if (string.IsNullOrWhiteSpace(username) ||
-                !Enum.TryParse<ProcessLensRole>(roleText, ignoreCase: true, out var role) ||
+                !Enum.TryParse<LineSightRole>(roleText, ignoreCase: true, out var role) ||
                 !Enum.IsDefined(role))
             {
                 return null;

@@ -1,4 +1,4 @@
-"""Allow ``python -m processlens_analytics``."""
+"""Allow ``python -m linesight_analytics``."""
 
 from .cli import main
 

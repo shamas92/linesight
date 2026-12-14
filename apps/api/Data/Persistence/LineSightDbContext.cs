@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Data.Persistence;
+namespace LineSight.Api.Data.Persistence;
 
 /// <summary>
-/// PostgreSQL persistence model for ProcessLens. Domain records remain the
+/// PostgreSQL persistence model for LineSight. Domain records remain the
 /// application-facing model; these entities exist only at the EF boundary.
 /// </summary>
-public sealed class ProcessLensDbContext(DbContextOptions<ProcessLensDbContext> options)
+public sealed class LineSightDbContext(DbContextOptions<LineSightDbContext> options)
     : DbContext(options)
 {
     public DbSet<EquipmentEntity> Equipment => Set<EquipmentEntity>();

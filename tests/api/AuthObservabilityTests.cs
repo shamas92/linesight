@@ -5,11 +5,11 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
-using ProcessLens.Api.Auth;
-using ProcessLens.Api.Contracts;
+using LineSight.Api.Auth;
+using LineSight.Api.Contracts;
 using Xunit;
 
-namespace ProcessLens.Api.Tests;
+namespace LineSight.Api.Tests;
 
 public sealed class AuthObservabilityTests
 {
@@ -181,7 +181,7 @@ public sealed class AuthObservabilityTests
         var client = factory.CreateClient();
         var options = new AuthOptions { Enabled = true, SigningKey = SigningKey };
         var tokens = new JwtTokenService(options);
-        var user = new AuthenticatedUser("operator", ProcessLensRole.Operator);
+        var user = new AuthenticatedUser("operator", LineSightRole.Operator);
 
         var (expired, _) = tokens.Issue(
             user, DateTimeOffset.UtcNow.AddHours(-9), TimeSpan.FromHours(8));
@@ -238,12 +238,12 @@ public sealed class AuthObservabilityTests
             unsafeResponse.Headers.GetValues("X-Correlation-ID").Single());
 
         var metrics = await client.GetStringAsync("/metrics");
-        Assert.Contains("processlens_http_requests_total", metrics);
-        Assert.Contains("processlens_http_request_duration_seconds_bucket", metrics);
-        Assert.Contains("processlens_http_request_duration_seconds_sum", metrics);
-        Assert.Contains("processlens_http_request_duration_seconds_count", metrics);
-        Assert.Contains("processlens_alerts_open", metrics);
-        Assert.Contains("processlens_measurements_total", metrics);
-        Assert.Contains("processlens_uptime_seconds", metrics);
+        Assert.Contains("linesight_http_requests_total", metrics);
+        Assert.Contains("linesight_http_request_duration_seconds_bucket", metrics);
+        Assert.Contains("linesight_http_request_duration_seconds_sum", metrics);
+        Assert.Contains("linesight_http_request_duration_seconds_count", metrics);
+        Assert.Contains("linesight_alerts_open", metrics);
+        Assert.Contains("linesight_measurements_total", metrics);
+        Assert.Contains("linesight_uptime_seconds", metrics);
     }
 }

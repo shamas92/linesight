@@ -2,10 +2,10 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 
-namespace ProcessLens.Api.Observability;
+namespace LineSight.Api.Observability;
 
 /// <summary>Thread-safe in-process HTTP metrics rendered in Prometheus text format.</summary>
-public sealed class ProcessLensMetrics
+public sealed class LineSightMetrics
 {
     private static readonly double[] Buckets =
         [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5];
@@ -38,17 +38,17 @@ public sealed class ProcessLensMetrics
     public string Render(long openAlerts, long measurements)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("# HELP processlens_http_requests_total HTTP requests by method and status class.");
-        builder.AppendLine("# TYPE processlens_http_requests_total counter");
+        builder.AppendLine("# HELP linesight_http_requests_total HTTP requests by method and status class.");
+        builder.AppendLine("# TYPE linesight_http_requests_total counter");
         foreach (var entry in _requests.OrderBy(item => item.Key, StringComparer.Ordinal))
         {
             var parts = entry.Key.Split('|');
             builder.AppendLine(
-                $"processlens_http_requests_total{{method=\"{parts[0]}\",status_class=\"{parts[1]}\"}} {entry.Value}");
+                $"linesight_http_requests_total{{method=\"{parts[0]}\",status_class=\"{parts[1]}\"}} {entry.Value}");
         }
 
-        builder.AppendLine("# HELP processlens_http_request_duration_seconds HTTP request duration.");
-        builder.AppendLine("# TYPE processlens_http_request_duration_seconds histogram");
+        builder.AppendLine("# HELP linesight_http_request_duration_seconds HTTP request duration.");
+        builder.AppendLine("# TYPE linesight_http_request_duration_seconds histogram");
         foreach (var method in _durationCount.Keys.OrderBy(item => item, StringComparer.Ordinal))
         {
             foreach (var bucket in Buckets)
@@ -56,27 +56,27 @@ public sealed class ProcessLensMetrics
                 var label = bucket.ToString(CultureInfo.InvariantCulture);
                 var count = _bucketCounts.GetValueOrDefault($"{method}|{label}");
                 builder.AppendLine(
-                    $"processlens_http_request_duration_seconds_bucket{{method=\"{method}\",le=\"{label}\"}} {count}");
+                    $"linesight_http_request_duration_seconds_bucket{{method=\"{method}\",le=\"{label}\"}} {count}");
             }
             builder.AppendLine(
-                $"processlens_http_request_duration_seconds_bucket{{method=\"{method}\",le=\"+Inf\"}} {_durationCount[method]}");
+                $"linesight_http_request_duration_seconds_bucket{{method=\"{method}\",le=\"+Inf\"}} {_durationCount[method]}");
             builder.AppendLine(
-                $"processlens_http_request_duration_seconds_sum{{method=\"{method}\"}} " +
+                $"linesight_http_request_duration_seconds_sum{{method=\"{method}\"}} " +
                 _durationSum.GetValueOrDefault(method).ToString("R", CultureInfo.InvariantCulture));
             builder.AppendLine(
-                $"processlens_http_request_duration_seconds_count{{method=\"{method}\"}} {_durationCount[method]}");
+                $"linesight_http_request_duration_seconds_count{{method=\"{method}\"}} {_durationCount[method]}");
         }
 
-        builder.AppendLine("# HELP processlens_alerts_open Unacknowledged alerts (repository query capped at 500).");
-        builder.AppendLine("# TYPE processlens_alerts_open gauge");
-        builder.AppendLine($"processlens_alerts_open {openAlerts}");
-        builder.AppendLine("# HELP processlens_measurements_total Measurements visible to the repository query (capped at 500).");
-        builder.AppendLine("# TYPE processlens_measurements_total gauge");
-        builder.AppendLine($"processlens_measurements_total {measurements}");
-        builder.AppendLine("# HELP processlens_uptime_seconds Seconds since the API process started.");
-        builder.AppendLine("# TYPE processlens_uptime_seconds gauge");
+        builder.AppendLine("# HELP linesight_alerts_open Unacknowledged alerts (repository query capped at 500).");
+        builder.AppendLine("# TYPE linesight_alerts_open gauge");
+        builder.AppendLine($"linesight_alerts_open {openAlerts}");
+        builder.AppendLine("# HELP linesight_measurements_total Measurements visible to the repository query (capped at 500).");
+        builder.AppendLine("# TYPE linesight_measurements_total gauge");
+        builder.AppendLine($"linesight_measurements_total {measurements}");
+        builder.AppendLine("# HELP linesight_uptime_seconds Seconds since the API process started.");
+        builder.AppendLine("# TYPE linesight_uptime_seconds gauge");
         builder.AppendLine(
-            "processlens_uptime_seconds " +
+            "linesight_uptime_seconds " +
             (DateTimeOffset.UtcNow - _startedAt).TotalSeconds
                 .ToString("R", CultureInfo.InvariantCulture));
         return builder.ToString();

@@ -1,8 +1,8 @@
-# ProcessLens architecture
+# LineSight architecture
 
 ## Product boundary
 
-ProcessLens demonstrates how equipment data can be collected, checked and explained before a process problem becomes scrap or downtime. It is a portfolio and learning system built entirely on synthetic data.
+LineSight demonstrates how equipment data can be collected, checked and explained before a process problem becomes scrap or downtime. It is a portfolio and learning system built entirely on synthetic data.
 
 ## Domain concepts
 

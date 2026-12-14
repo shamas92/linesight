@@ -2,16 +2,16 @@ using System.Data;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using ProcessLens.Api.Ingestion;
+using LineSight.Api.Ingestion;
 
-namespace ProcessLens.Api.Data.Persistence;
+namespace LineSight.Api.Data.Persistence;
 
 /// <summary>
 /// PostgreSQL-backed atomic ingestion store. Batch replay records and
 /// measurement natural keys are protected by unique indexes; the whole
 /// commit runs in one serializable transaction.
 /// </summary>
-public sealed class EfMeasurementIngestionStore(ProcessLensDbContext db)
+public sealed class EfMeasurementIngestionStore(LineSightDbContext db)
     : IMeasurementIngestionStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

@@ -6,17 +6,17 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from processlens_analytics.cli import main
-from processlens_analytics.export import (
+from linesight_analytics.cli import main
+from linesight_analytics.export import (
     dataset_to_dict,
     dataset_to_json,
     readings_to_csv,
     write_csv,
     write_json,
 )
-from processlens_analytics.rules import evaluate_rules
-from processlens_analytics.simulator import generate_demo
-from processlens_analytics.spc import extract_values, summarize
+from linesight_analytics.rules import evaluate_rules
+from linesight_analytics.simulator import generate_demo
+from linesight_analytics.spc import extract_values, summarize
 
 
 class ExportTests(unittest.TestCase):

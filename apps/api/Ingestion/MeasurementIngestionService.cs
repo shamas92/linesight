@@ -1,7 +1,7 @@
-using ProcessLens.Api.Data;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Data;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Ingestion;
+namespace LineSight.Api.Ingestion;
 
 public interface IMeasurementReferenceValidator
 {
@@ -16,7 +16,7 @@ public interface IMeasurementReferenceValidator
 /// to avoid a time-of-check/time-of-use gap.
 /// </summary>
 public sealed class RepositoryMeasurementReferenceValidator(
-    IProcessLensRepository repository) : IMeasurementReferenceValidator
+    ILineSightRepository repository) : IMeasurementReferenceValidator
 {
     public IReadOnlyList<MeasurementIngestionValidationError> Validate(
         IReadOnlyList<MeasurementIngestionItemRequest> measurements)

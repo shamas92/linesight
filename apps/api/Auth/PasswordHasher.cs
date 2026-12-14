@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 
-namespace ProcessLens.Api.Auth;
+namespace LineSight.Api.Auth;
 
 /// <summary>
 /// PBKDF2-HMAC-SHA256 password hashing.

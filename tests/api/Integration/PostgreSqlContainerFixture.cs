@@ -1,16 +1,16 @@
 using Testcontainers.PostgreSql;
 using Xunit;
 
-namespace ProcessLens.Api.Tests.Integration;
+namespace LineSight.Api.Tests.Integration;
 
 public sealed class PostgreSqlContainerFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
         .WithImage("postgres:16-alpine")
-        .WithDatabase("processlens_test")
-        .WithUsername("processlens_test")
-        .WithPassword("processlens-test-only")
-        .WithLabel("com.processlens.data-mode", "synthetic")
+        .WithDatabase("linesight_test")
+        .WithUsername("linesight_test")
+        .WithPassword("linesight-test-only")
+        .WithLabel("com.linesight.data-mode", "synthetic")
         .Build();
 
     public string ConnectionString => _container.GetConnectionString();

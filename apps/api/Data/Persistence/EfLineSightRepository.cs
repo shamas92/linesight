@@ -1,15 +1,15 @@
 using Microsoft.EntityFrameworkCore;
-using ProcessLens.Api.Domain;
+using LineSight.Api.Domain;
 
-namespace ProcessLens.Api.Data.Persistence;
+namespace LineSight.Api.Data.Persistence;
 
 /// <summary>
 /// Synchronous EF Core implementation of the existing repository contract.
-/// Register this repository and <see cref="ProcessLensDbContext"/> as scoped;
+/// Register this repository and <see cref="LineSightDbContext"/> as scoped;
 /// a DbContext must not be shared as a singleton across requests.
 /// </summary>
-public sealed class EfProcessLensRepository(ProcessLensDbContext dbContext)
-    : IProcessLensRepository
+public sealed class EfLineSightRepository(LineSightDbContext dbContext)
+    : ILineSightRepository
 {
     public IReadOnlyList<Equipment> GetEquipment() => dbContext.Equipment
         .AsNoTracking()

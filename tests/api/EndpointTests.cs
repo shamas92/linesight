@@ -3,10 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc.Testing;
-using ProcessLens.Api.Contracts;
+using LineSight.Api.Contracts;
 using Xunit;
 
-namespace ProcessLens.Api.Tests;
+namespace LineSight.Api.Tests;
 
 public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>>
 {

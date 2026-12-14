@@ -1,11 +1,11 @@
-# ProcessLens case study
+# LineSight case study
 
 ## Problem
 
 Manufacturing and equipment-data teams need software that collects sensor
 measurements, detects process drift early, and gives operators evidence they
 can act on: control limits, rule violations, acknowledgement and an audit
-trail. ProcessLens is a synthetic-data platform built to demonstrate that
+trail. LineSight is a synthetic-data platform built to demonstrate that
 software end to end. It contains no real factory data and claims none.
 
 ## Architecture
@@ -53,4 +53,4 @@ smoke test:
   are added; CI is the source of truth.
 
 
-Live synthetic demo: https://processlens-plum.vercel.app
+Live synthetic demo: https://linesight-zeta.vercel.app

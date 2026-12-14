@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using ProcessLens.Api.Data.Persistence;
+using LineSight.Api.Data.Persistence;
 
 #nullable disable
 
-namespace ProcessLens.Api.Data.Persistence.Migrations
+namespace LineSight.Api.Data.Persistence.Migrations
 {
-    [DbContext(typeof(ProcessLensDbContext))]
+    [DbContext(typeof(LineSightDbContext))]
     [Migration("20261214104235_AddAlertAcknowledgementDetails")]
     partial class AddAlertAcknowledgementDetails
     {
@@ -25,7 +25,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.AlertEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.AlertEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -117,7 +117,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.ToTable("alerts", (string)null);
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.AuditEventEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.AuditEventEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -168,7 +168,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.ToTable("audit_events", (string)null);
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.EquipmentEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.EquipmentEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -214,7 +214,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.ToTable("equipment", (string)null);
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.LotEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.LotEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -261,7 +261,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.MeasurementEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.MeasurementEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -353,7 +353,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.MeasurementIngestionBatchEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.MeasurementIngestionBatchEntity", b =>
                 {
                     b.Property<string>("IdempotencyKey")
                         .HasMaxLength(128)
@@ -384,7 +384,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.ToTable("measurement_ingestion_batches", (string)null);
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.SensorEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.SensorEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -445,7 +445,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.SimulationRunEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.SimulationRunEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -499,25 +499,25 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.AlertEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.AlertEntity", b =>
                 {
-                    b.HasOne("ProcessLens.Api.Data.Persistence.EquipmentEntity", "Equipment")
+                    b.HasOne("LineSight.Api.Data.Persistence.EquipmentEntity", "Equipment")
                         .WithMany("Alerts")
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ProcessLens.Api.Data.Persistence.LotEntity", "Lot")
+                    b.HasOne("LineSight.Api.Data.Persistence.LotEntity", "Lot")
                         .WithMany("Alerts")
                         .HasForeignKey("LotId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ProcessLens.Api.Data.Persistence.MeasurementEntity", "Measurement")
+                    b.HasOne("LineSight.Api.Data.Persistence.MeasurementEntity", "Measurement")
                         .WithMany("Alerts")
                         .HasForeignKey("MeasurementId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ProcessLens.Api.Data.Persistence.SensorEntity", "Sensor")
+                    b.HasOne("LineSight.Api.Data.Persistence.SensorEntity", "Sensor")
                         .WithMany("Alerts")
                         .HasForeignKey("SensorId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -532,20 +532,20 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.Navigation("Sensor");
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.MeasurementEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.MeasurementEntity", b =>
                 {
-                    b.HasOne("ProcessLens.Api.Data.Persistence.EquipmentEntity", "Equipment")
+                    b.HasOne("LineSight.Api.Data.Persistence.EquipmentEntity", "Equipment")
                         .WithMany("Measurements")
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ProcessLens.Api.Data.Persistence.LotEntity", "Lot")
+                    b.HasOne("LineSight.Api.Data.Persistence.LotEntity", "Lot")
                         .WithMany("Measurements")
                         .HasForeignKey("LotId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ProcessLens.Api.Data.Persistence.SensorEntity", "Sensor")
+                    b.HasOne("LineSight.Api.Data.Persistence.SensorEntity", "Sensor")
                         .WithMany("Measurements")
                         .HasForeignKey("SensorId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -558,9 +558,9 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.Navigation("Sensor");
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.SensorEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.SensorEntity", b =>
                 {
-                    b.HasOne("ProcessLens.Api.Data.Persistence.EquipmentEntity", "Equipment")
+                    b.HasOne("LineSight.Api.Data.Persistence.EquipmentEntity", "Equipment")
                         .WithMany("Sensors")
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -569,7 +569,7 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.Navigation("Equipment");
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.EquipmentEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.EquipmentEntity", b =>
                 {
                     b.Navigation("Alerts");
 
@@ -578,19 +578,19 @@ namespace ProcessLens.Api.Data.Persistence.Migrations
                     b.Navigation("Sensors");
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.LotEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.LotEntity", b =>
                 {
                     b.Navigation("Alerts");
 
                     b.Navigation("Measurements");
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.MeasurementEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.MeasurementEntity", b =>
                 {
                     b.Navigation("Alerts");
                 });
 
-            modelBuilder.Entity("ProcessLens.Api.Data.Persistence.SensorEntity", b =>
+            modelBuilder.Entity("LineSight.Api.Data.Persistence.SensorEntity", b =>
                 {
                     b.Navigation("Alerts");
 

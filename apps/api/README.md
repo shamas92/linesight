@@ -1,13 +1,13 @@
-# ProcessLens API
+# LineSight API
 
-ASP.NET Core 8 minimal API for ProcessLens, a synthetic equipment-data and statistical process control (SPC) flagship project.
+ASP.NET Core 8 minimal API for LineSight, a synthetic equipment-data and statistical process control (SPC) flagship project.
 
 > **Data notice:** every equipment item, sensor, lot, measurement, alert, and simulation in this API is synthetic. The project does not contain or imply real factory, fab, customer, or production data.
 
 ## Current foundation
 
 - Domain models for equipment, sensors, measurements, lots, alerts, audit events, and simulation runs
-- Seeded in-memory repository behind `IProcessLensRepository`
+- Seeded in-memory repository behind `ILineSightRepository`
 - Deterministic synthetic simulation scenarios:
   - `Normal`
   - `Drift`
@@ -116,7 +116,7 @@ The response contains the generated measurements and any SPC alerts. The run is 
 From the repository root:
 
 ```bash
-dotnet test tests/api/ProcessLens.Api.Tests.csproj
+dotnet test tests/api/LineSight.Api.Tests.csproj
 ```
 
 The tests cover SPC calculations and rules, seeded repository filtering, deterministic simulation behavior, validation, alert generation, audit recording, and HTTP endpoint behavior through `WebApplicationFactory`.
@@ -180,7 +180,7 @@ also run simulations. `/health*`, `/metrics`, Swagger and login are public.
 Every response carries `X-Correlation-ID` (a sanitized client value is echoed,
 otherwise a GUID is generated) and each request is logged with method, path,
 status, duration and correlation ID. `GET /metrics` returns Prometheus text
-(`processlens_http_requests_total`, duration histogram,
-`processlens_alerts_open`, `processlens_measurements_total`,
-`processlens_uptime_seconds`); repository-derived gauges use the existing
+(`linesight_http_requests_total`, duration histogram,
+`linesight_alerts_open`, `linesight_measurements_total`,
+`linesight_uptime_seconds`); repository-derived gauges use the existing
 500-item query cap.

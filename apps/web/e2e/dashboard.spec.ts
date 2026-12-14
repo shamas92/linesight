@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('dashboard loads with synthetic-data labelling and demo fallback', async ({ page }) => {
-  await expect(page).toHaveTitle(/ProcessLens/);
+  await expect(page).toHaveTitle(/LineSight/);
   await expect(
     page.getByRole('heading', { name: 'See which tool needs attention.' }),
   ).toBeVisible();
@@ -95,7 +95,7 @@ test('audit trail is visible and export buttons download demo data', async ({ pa
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download CSV', exact: true }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('processlens-measurements.csv');
+  expect(download.suggestedFilename()).toBe('linesight-measurements.csv');
 });
 
 test('acknowledging an alert in demo fallback updates state and audit trail', async ({ page }) => {
@@ -148,7 +148,7 @@ test('demo-mode login when the API is unreachable, then sign out', async ({ page
 test('seeded demo Viewer cannot acknowledge alerts', async ({ page }) => {
   await page.evaluate(() => {
     globalThis.localStorage.setItem(
-      'processlens.demoUser',
+      'linesight.demoUser',
       JSON.stringify({ username: 'viewer1', role: 'Viewer', authEnabled: false }),
     );
   });

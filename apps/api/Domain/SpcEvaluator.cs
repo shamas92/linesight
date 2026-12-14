@@ -1,4 +1,4 @@
-namespace ProcessLens.Api.Domain;
+namespace LineSight.Api.Domain;
 
 public sealed record SpcViolation(
     string Rule,

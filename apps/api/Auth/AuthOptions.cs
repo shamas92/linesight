@@ -1,7 +1,7 @@
-namespace ProcessLens.Api.Auth;
+namespace LineSight.Api.Auth;
 
-/// <summary>ProcessLens roles in ascending privilege order.</summary>
-public enum ProcessLensRole
+/// <summary>LineSight roles in ascending privilege order.</summary>
+public enum LineSightRole
 {
     Viewer = 0,
     Operator = 1,
@@ -12,10 +12,10 @@ public sealed class AuthUserOptions
 {
     public string Username { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
-    public string Role { get; set; } = nameof(ProcessLensRole.Viewer);
+    public string Role { get; set; } = nameof(LineSightRole.Viewer);
 
-    public ProcessLensRole ParsedRole =>
-        Enum.TryParse<ProcessLensRole>(Role, ignoreCase: true, out var role) &&
+    public LineSightRole ParsedRole =>
+        Enum.TryParse<LineSightRole>(Role, ignoreCase: true, out var role) &&
         Enum.IsDefined(role)
             ? role
             : throw new InvalidOperationException(
@@ -82,4 +82,4 @@ public sealed class AuthOptions
     }
 }
 
-public sealed record AuthenticatedUser(string Username, ProcessLensRole Role);
+public sealed record AuthenticatedUser(string Username, LineSightRole Role);

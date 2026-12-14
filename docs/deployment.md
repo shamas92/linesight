@@ -1,4 +1,4 @@
-# ProcessLens deployment
+# LineSight deployment
 
 All deployments serve synthetic data only. Demo credentials are published on
 purpose and must never be reused for anything real.
@@ -20,8 +20,8 @@ the browser never needs a cross-origin API URL.
 
 Pushes to `main` and `v*` tags publish:
 
-- `ghcr.io/shamas92/processlens-api` (`latest`, `sha-<commit>`, version tags)
-- `ghcr.io/shamas92/processlens-web` (`latest`, `sha-<commit>`, version tags)
+- `ghcr.io/shamas92/linesight-api` (`latest`, `sha-<commit>`, version tags)
+- `ghcr.io/shamas92/linesight-web` (`latest`, `sha-<commit>`, version tags)
 
 Run them anywhere Docker runs, with PostgreSQL alongside and the environment
 variables below. The web image listens on `$PORT` (default 80) and proxies
@@ -47,14 +47,14 @@ runs entirely on its built-in synthetic demo data, clearly labelled. Set
 
 | Variable | Purpose |
 |---|---|
-| `ConnectionStrings__ProcessLens` | PostgreSQL connection string; unset = in-memory synthetic data |
+| `ConnectionStrings__LineSight` | PostgreSQL connection string; unset = in-memory synthetic data |
 | `ASPNETCORE_URLS` | API bind address, e.g. `http://+:10000` on Render |
 | `Auth__Enabled` | `true` to require JWT login and role checks |
 | `Auth__SigningKey` | JWT signing secret; generate per deployment, never commit |
 | `Auth__Users__N__Username` / `__PasswordHash` / `__Role` | Config users; hash format `pbkdf2-sha256$iterations$saltB64$hashB64`; roles Viewer/Operator/Admin |
 | `PORT` | Web container listen port (default 80) |
 | `API_UPSTREAM` | Web nginx `/api` proxy target (default `api:8080`) |
-| `PROCESSLENS_DATA_MODE` / `PROCESSLENS_SYNTHETIC_DATA` | Synthetic-data labelling |
+| `LINESIGHT_DATA_MODE` / `LINESIGHT_SYNTHETIC_DATA` | Synthetic-data labelling |
 
 ## Demo credentials (synthetic deployment only)
 
