@@ -108,7 +108,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
           equipmentId: 'LITHO-03',
           lotId: 'LOT-2402',
           rule: 'Nelson Rule 2',
-          message: 'Nine consecutive points are trending above the center line.',
+          message: 'Nine points in a row are above the average.',
           detectedAt: '10:45 CET',
           acknowledged: false,
         }
@@ -119,7 +119,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
             equipmentId: 'ETCH-01',
             lotId: 'LOT-2401',
             rule: 'Western Electric Rule 1',
-            message: 'Measurement exceeded the upper control limit.',
+            message: 'A measurement went above the safe limit.',
             detectedAt: '11:45 CET',
             acknowledged: false,
           }
@@ -130,7 +130,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
               equipmentId: 'MET-02',
               lotId: 'LOT-2401',
               rule: 'Data completeness',
-              message: 'Five expected measurements are missing from the stream.',
+              message: 'Five measurements are missing.',
               detectedAt: '11:15 CET',
               acknowledged: false,
             }
@@ -144,7 +144,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       equipmentId: 'DEP-05',
       lotId: 'LOT-2403',
       rule: 'Cpk threshold',
-      message: 'Process capability dropped below the synthetic review threshold.',
+      message: 'Quality dropped below the review limit.',
       detectedAt: '11:32 CET',
       acknowledged: false,
     },
@@ -154,11 +154,11 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       equipmentId: 'LITHO-03',
       lotId: 'LOT-2402',
       rule: 'Nelson Rule 5',
-      message: 'Two of three points are in Zone A or beyond.',
+      message: 'Two of three points are near the limit.',
       detectedAt: '11:18 CET',
       acknowledged: true,
       acknowledgedBy: 'Operator (demo)',
-      acknowledgementComment: 'Synthetic trend reviewed; watching next lot.',
+      acknowledgementComment: 'Checked. Watching the next lot.',
     },
     {
       id: 'AL-1046',
@@ -166,7 +166,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       equipmentId: 'MET-02',
       lotId: 'LOT-2401',
       rule: 'Calibration reminder',
-      message: 'Synthetic calibration check is due during the next planned stop.',
+      message: 'Calibration check is due at the next stop.',
       detectedAt: '10:58 CET',
       acknowledged: false,
     },
@@ -179,9 +179,9 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
   );
 
   const lotCatalogue = [
-    { id: 'LOT-2401', product: 'Synthetic logic wafer', status: 'In process' },
-    { id: 'LOT-2402', product: 'Synthetic memory wafer', status: 'In process' },
-    { id: 'LOT-2403', product: 'Synthetic power wafer', status: 'On hold (synthetic review)' },
+    { id: 'LOT-2401', product: 'Logic wafer', status: 'In process' },
+    { id: 'LOT-2402', product: 'Memory wafer', status: 'In process' },
+    { id: 'LOT-2403', product: 'Power wafer', status: 'On hold' },
   ];
   const allMeasurements = measurementsFor({ ...filters, equipmentId: 'all', lotId: 'all', recipe: 'all', shift: 'all' });
   const lots = lotCatalogue
@@ -200,7 +200,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       action: 'Alert acknowledged',
       entityType: 'Alert',
       entityId: 'AL-1047',
-      details: 'Synthetic trend reviewed; watching next lot.',
+      details: 'Checked. Watching the next lot.',
     },
     {
       id: 'AUD-DEMO-2',
@@ -209,16 +209,16 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       action: 'Simulation generated',
       entityType: 'Scenario',
       entityId: filters.scenario,
-      details: 'Synthetic measurements generated for operator review.',
+      details: 'Demo measurements created for review.',
     },
     {
       id: 'AUD-DEMO-1',
       timestamp: '2026-12-14T08:00:00+01:00',
       actor: 'ProcessLens simulator',
-      action: 'Demo dataset loaded',
+      action: 'Demo data loaded',
       entityType: 'Dashboard',
       entityId: 'synthetic-demo',
-      details: 'Built-in synthetic demo data; no real plant data.',
+      details: 'Demo data only. No real factory data.',
     },
   ];
 
@@ -235,7 +235,7 @@ export function createDemoDashboard(filters: DashboardFilters): DashboardData {
       upperControlLimit: 102,
       lowerControlLimit: 98,
       unit: 'nm',
-      metric: 'Critical dimension',
+      metric: 'Measurement',
     },
   };
 }

@@ -10,107 +10,107 @@ test.beforeEach(async ({ page }) => {
 test('dashboard loads with synthetic-data labelling and demo fallback', async ({ page }) => {
   await expect(page).toHaveTitle(/ProcessLens/);
   await expect(
-    page.getByRole('heading', { name: 'Know which tool needs attention.' }),
+    page.getByRole('heading', { name: 'See which tool needs attention.' }),
   ).toBeVisible();
-  await expect(page.getByText('Synthetic data', { exact: true })).toBeVisible();
-  await expect(page.getByText('Synthetic simulation')).toBeVisible();
-  await expect(page.getByText('Demo fallback')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Equipment status' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /Critical dimension SPC trend chart/ })).toBeVisible();
-  await expect(page.getByText('Average yield')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Filter dashboard to DEP-05/ })).toBeVisible();
+  await expect(page.getByText('Demo data', { exact: true })).toBeVisible();
+  await expect(page.getByText('All data here is made up')).toBeVisible();
+  await expect(page.getByText('Demo mode')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tool status' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Measurement SPC trend chart/ })).toBeVisible();
+  await expect(page.getByText('Yield', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Show DEP-05/ })).toBeVisible();
 });
 
 test('equipment and lot filters update the dashboard', async ({ page }) => {
   await page.getByRole('combobox', { name: /^Equipment/ }).selectOption('ETCH-01');
-  await expect(page.getByRole('button', { name: /Filter dashboard to ETCH-01/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Filter dashboard to LITHO-03/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Show ETCH-01/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Show LITHO-03/ })).toHaveCount(0);
 
   await page.getByRole('combobox', { name: /^Lot/ }).selectOption('LOT-2401');
-  await expect(page.getByText('No alerts match the selected equipment and lot.')).toBeVisible();
+  await expect(page.getByText('No alerts for this tool and lot.')).toBeVisible();
 
   await page.getByRole('combobox', { name: /^Equipment/ }).selectOption('all');
   await page.getByRole('combobox', { name: /^Lot/ }).selectOption('LOT-2403');
-  await expect(page.getByRole('button', { name: /Filter dashboard to DEP-05/ })).toBeVisible();
-  await expect(page.getByText('Process capability dropped below')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Show DEP-05/ })).toBeVisible();
+  await expect(page.getByText('Quality dropped below')).toBeVisible();
 });
 
 test('simulation scenario exposes an SPC alert', async ({ page }) => {
   await page.getByRole('button', { name: /Spike/ }).click();
 
   await expect(page.getByRole('button', { name: /Spike/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('heading', { name: 'Alerts requiring review' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Alerts to review' })).toBeVisible();
   await expect(page.getByText('Western Electric Rule 1')).toBeVisible();
-  await expect(page.getByText('Measurement exceeded the upper control limit.')).toBeVisible();
+  await expect(page.getByText('A measurement went above the safe limit.')).toBeVisible();
   await expect(page.getByText('critical', { exact: true }).first()).toBeVisible();
 });
 
 test('missing-data scenario reports completeness and data-gap alert', async ({ page }) => {
   await page.getByRole('button', { name: /Missing data/ }).click();
 
-  await expect(page.getByText('Data completeness').first()).toBeVisible();
+  await expect(page.getByText('Data complete').first()).toBeVisible();
   await expect(page.getByText('79%')).toBeVisible();
-  await expect(page.getByText('Five expected measurements are missing')).toBeVisible();
+  await expect(page.getByText('Five measurements are missing')).toBeVisible();
 });
 
 test('recipe and shift filters update the dashboard', async ({ page }) => {
   await page.getByRole('combobox', { name: /^Recipe/ }).selectOption('ETCH-OX-42');
-  await expect(page.getByRole('button', { name: /Filter dashboard to ETCH-01/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Filter dashboard to LITHO-03/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Show ETCH-01/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Show LITHO-03/ })).toHaveCount(0);
 
   await page.getByRole('combobox', { name: /^Recipe/ }).selectOption('all');
   await page.getByRole('combobox', { name: /^Shift/ }).selectOption('night');
-  await expect(page.getByRole('button', { name: /Filter dashboard to DEP-05/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Filter dashboard to ETCH-01/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Show DEP-05/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Show ETCH-01/ })).toHaveCount(0);
 });
 
 test('equipment and lot drill-down panels summarise the selection', async ({ page }) => {
   await page.getByRole('combobox', { name: /^Equipment/ }).selectOption('DEP-05');
   await expect(page.getByRole('heading', { name: /DEP-05 — Deposition Tool 05/ })).toBeVisible();
-  await expect(page.getByText('Measurements in view')).toBeVisible();
+  await expect(page.getByText('Measurements shown')).toBeVisible();
   await expect(page.getByText('night', { exact: true })).toBeVisible();
 
   await page.getByRole('combobox', { name: /^Lot/ }).selectOption('LOT-2403');
   await expect(page.getByRole('heading', { name: 'LOT-2403', exact: true })).toBeVisible();
-  await expect(page.getByText('Synthetic power wafer')).toBeVisible();
+  await expect(page.getByText('Power wafer')).toBeVisible();
 });
 
 test('audit trail is visible and export buttons download demo data', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Audit trail' })).toBeVisible();
-  await expect(page.getByText('Demo dataset loaded')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export CSV', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export JSON', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export KNIME CSV', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  await expect(page.getByText('Demo data loaded')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download CSV', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download JSON', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download KNIME CSV', exact: true })).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
+  await page.getByRole('button', { name: 'Download CSV', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('processlens-measurements.csv');
 });
 
 test('acknowledging an alert in demo fallback updates state and audit trail', async ({ page }) => {
   await page
-    .getByRole('button', { name: 'Acknowledge alert Cpk threshold on DEP-05' })
+    .getByRole('button', { name: 'Mark alert Cpk threshold on DEP-05 as seen' })
     .click();
-  await expect(page.getByText(/Local demo acknowledgement/)).toBeVisible();
-  await page.getByLabel(/Operator name/).fill('Test Operator');
-  await page.getByLabel(/Comment/).fill('Checked the synthetic trend.');
-  await page.getByRole('button', { name: 'Confirm acknowledgement' }).click();
+  await expect(page.getByText(/Demo only/)).toBeVisible();
+  await page.getByLabel(/Your name/).fill('Test Operator');
+  await page.getByLabel(/Note/).fill('Checked the synthetic trend.');
+  await page.getByRole('button', { name: 'Mark as seen', exact: true }).click();
 
   await expect(page.getByText('by Test Operator')).toBeVisible();
   await expect(page.getByText('Checked the synthetic trend.').first()).toBeVisible();
-  await expect(page.getByText('Alert acknowledged (local demo)')).toBeVisible();
+  await expect(page.getByText('Alert marked as seen (demo)')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Acknowledge alert Cpk threshold on DEP-05' }),
+    page.getByRole('button', { name: 'Mark alert Cpk threshold on DEP-05 as seen' }),
   ).toHaveCount(0);
 });
 
 test('sign-in form is available from the header', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Sign in to ProcessLens' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(page.getByLabel(/Username/)).toBeVisible();
   await expect(page.getByLabel(/Password/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue in demo mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use demo mode' })).toBeVisible();
 });
 
 test('demo-mode login when the API is unreachable, then sign out', async ({ page }) => {
@@ -124,11 +124,11 @@ test('demo-mode login when the API is unreachable, then sign out', async ({ page
 
   await expect(
     page.getByText(
-      'Demo mode: signed in locally as demo-operator (Operator). No server authentication.',
+      'You are in demo mode as demo-operator. No real sign-in was used.',
     ),
   ).toBeVisible();
   await expect(page.getByText(/demo-operator · Operator · Demo auth/)).toBeVisible();
-  await expect(page.getByText('Synthetic data', { exact: true })).toBeVisible();
+  await expect(page.getByText('Demo data', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByText(/demo-operator · Operator/)).toHaveCount(0);
@@ -146,11 +146,11 @@ test('seeded demo Viewer cannot acknowledge alerts', async ({ page }) => {
 
   await expect(page.getByText(/viewer1 · Viewer · Demo auth/)).toBeVisible();
   const ackButton = page.getByRole('button', {
-    name: 'Acknowledge alert Cpk threshold on DEP-05',
+    name: 'Mark alert Cpk threshold on DEP-05 as seen',
   });
   await expect(ackButton).toBeDisabled();
-  await expect(ackButton).toHaveAttribute('title', 'Operator role required');
-  await expect(page.getByText('Operator role required').first()).toBeVisible();
+  await expect(ackButton).toHaveAttribute('title', 'Operators only');
+  await expect(page.getByText('Operators only').first()).toBeVisible();
 });
 
 test('API login stores token, sends it to the dashboard, and locks the ack actor', async ({
@@ -225,9 +225,9 @@ test('API login stores token, sends it to the dashboard, and locks the ack actor
     .toBe(true);
 
   await page
-    .getByRole('button', { name: 'Acknowledge alert Cpk threshold on ETCH-01' })
+    .getByRole('button', { name: 'Mark alert Cpk threshold on ETCH-01 as seen' })
     .click();
-  const actorInput = page.getByLabel(/Operator name/);
+  const actorInput = page.getByLabel(/Your name/);
   await expect(actorInput).toHaveValue('operator1');
   await expect(actorInput).toBeDisabled();
 });

@@ -52,18 +52,18 @@ export function SpcChart({ data }: SpcChartProps) {
         <div>
           <h2>{metric} trend</h2>
           <p className="chart-subtitle">
-            Center line {centerLine.toFixed(1)} {unit} · control limits {lowerControlLimit.toFixed(1)}–{upperControlLimit.toFixed(1)} {unit}
+            Average {centerLine.toFixed(1)} {unit} · safe range {lowerControlLimit.toFixed(1)}–{upperControlLimit.toFixed(1)} {unit}
           </p>
         </div>
         <div className="chart-legend" aria-label="Chart legend">
           <span><i className="legend-line measurement" /> Measurement</span>
-          <span><i className="legend-line limit" /> Control limit</span>
-          <span><i className="legend-line center" /> Center line</span>
+          <span><i className="legend-line limit" /> Safe limit</span>
+          <span><i className="legend-line center" /> Average</span>
         </div>
       </figcaption>
 
       {data.measurements.length === 0 ? (
-        <p className="empty-state">No synthetic measurements match the selected filters.</p>
+        <p className="empty-state">No measurements match these filters.</p>
       ) : (
         <svg
           className="spc-chart"

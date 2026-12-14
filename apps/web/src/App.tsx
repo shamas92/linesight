@@ -129,7 +129,7 @@ export default function App() {
         setShowLogin(true);
         setAuthNotice('Your session has expired. Please sign in again.');
       } else if (nextResult.unauthorized) {
-        setAuthNotice('Live data requires sign-in. Showing synthetic demo data; use Sign in for the operator workflow.');
+        setAuthNotice('Sign in to see live data. Demo data is shown for now.');
       }
     });
     return () => {
@@ -222,7 +222,7 @@ export default function App() {
         id: `AUD-LOCAL-${alert.id}-${Date.now()}`,
         timestamp: new Date().toISOString(),
         actor,
-        action: 'Alert acknowledged (local demo)',
+        action: 'Alert marked as seen (demo)',
         entityType: 'Alert',
         entityId: alert.id,
         details: comment || 'Acknowledged locally in demo mode; not sent to the API.',
@@ -244,7 +244,7 @@ export default function App() {
     setLoginPassword('');
     setAuthError(null);
     setAuthNotice(
-      'Demo mode: signed in locally as demo-operator (Operator). No server authentication.',
+      'You are in demo mode as demo-operator. No real sign-in was used.',
     );
   };
 
@@ -288,7 +288,7 @@ export default function App() {
         enterDemoMode();
       } else {
         setAuthError(
-          error instanceof Error ? error.message : 'Sign-in failed. Please retry.',
+          error instanceof Error ? error.message : 'Sign-in failed. Try again.',
         );
       }
     } finally {
@@ -325,7 +325,7 @@ export default function App() {
     try {
       if (isLocalAck(ackTarget)) {
         applyLocalAck(ackTarget, actor, comment);
-        setAckNotice('Local demo acknowledgement recorded. Nothing was sent to the API.');
+        setAckNotice('Saved in this browser only. Nothing was sent to the server.');
       } else {
         await acknowledgeAlert(ackTarget.id, actor, comment);
         const refreshed = await fetchDashboard(filters);
@@ -333,7 +333,7 @@ export default function App() {
         if (refreshed.source !== 'api') {
           applyLocalAck(ackTarget, actor, comment);
         }
-        setAckNotice(`Alert acknowledged by ${actor}.`);
+        setAckNotice(`Marked as seen by ${actor}.`);
       }
       setAckTarget(null);
       setAckComment('');
@@ -344,8 +344,8 @@ export default function App() {
       }
       setAckError(
         error instanceof Error
-          ? `Could not acknowledge the alert: ${error.message}`
-          : 'Could not acknowledge the alert. Please retry.',
+          ? `Could not save: ${error.message}`
+          : 'Could not save. Try again.',
       );
     } finally {
       setAckSubmitting(false);
@@ -398,7 +398,7 @@ export default function App() {
         handleSessionExpired();
       } else {
         setAuthError(
-          error instanceof Error ? error.message : 'Export failed. Please retry.',
+          error instanceof Error ? error.message : 'Download failed. Try again.',
         );
       }
     }
@@ -412,9 +412,9 @@ export default function App() {
     filters.lotId === 'all' ? null : (data.lots.find((lot) => lot.id === filters.lotId) ?? null);
 
   const exportButtons: Array<{ format: ExportFormat; label: string }> = [
-    { format: 'csv', label: 'Export CSV' },
-    { format: 'json', label: 'Export JSON' },
-    { format: 'knime', label: 'Export KNIME CSV' },
+    { format: 'csv', label: 'Download CSV' },
+    { format: 'json', label: 'Download JSON' },
+    { format: 'knime', label: 'Download KNIME CSV' },
   ];
 
   return (
@@ -425,9 +425,9 @@ export default function App() {
           <strong>ProcessLens</strong>
         </a>
         <div className="header-status">
-          <span className="synthetic-badge">Synthetic data</span>
+          <span className="synthetic-badge">Demo data</span>
           <span className={result.source === 'api' ? 'source-badge api' : 'source-badge fallback'}>
-            {result.source === 'api' ? 'Live API' : 'Demo fallback'}
+            {result.source === 'api' ? 'Live data' : 'Demo mode'}
           </span>
           {authUser ? (
             <>
@@ -478,12 +478,11 @@ export default function App() {
         {showLogin && !authUser && (
           <section className="panel-card auth-card" aria-labelledby="login-title">
             <div>
-              <h2 id="login-title">Sign in to ProcessLens</h2>
+              <h2 id="login-title">Sign in</h2>
               <p>
-                Viewer accounts can inspect synthetic data. Acknowledging alerts requires the
-                Operator or Admin role.
+                Viewers can look at the data. Operators and admins can mark alerts as seen.
                 {result.source === 'demo-fallback' &&
-                  ' The API is currently unreachable, so sign-in will continue in local demo mode.'}
+                  ' The server is offline, so you will enter demo mode.'}
               </p>
             </div>
             <form
@@ -523,7 +522,7 @@ export default function App() {
                     disabled={loginSubmitting}
                     onClick={enterDemoMode}
                   >
-                    Continue in demo mode
+                    Use demo mode
                   </button>
                 )}
                 <button
@@ -541,26 +540,25 @@ export default function App() {
 
         <section className="title-row" aria-labelledby="dashboard-title">
           <div>
-            <h1 id="dashboard-title">Know which tool needs attention.</h1>
+            <h1 id="dashboard-title">See which tool needs attention.</h1>
             <p className="lede">
-              Synthetic simulation data for SPC rules, alert triage and reproducible testing.
-              No real fab, plant, lot or operator data is used.
+              Check process data and review alerts. All data here is made up for the demo.
             </p>
             <p className="source-note" aria-live="polite">
               {loading
-                ? 'Refreshing dashboard…'
-                : result.warning ?? 'Connected to the ProcessLens API.'}
+                ? 'Loading…'
+                : result.warning ?? 'Connected to the server.'}
             </p>
           </div>
           <dl className="summary-stats" aria-label="Process summary">
-            <div><dt>Average yield</dt><dd>{summary.averageYield.toFixed(1)}%</dd></div>
-            <div><dt>Active alerts</dt><dd>{summary.activeAlerts}</dd></div>
-            <div><dt>Data completeness</dt><dd>{summary.completeness.toFixed(0)}%</dd></div>
-            <div><dt>Equipment in view</dt><dd>{data.equipment.length}</dd></div>
+            <div><dt>Yield</dt><dd>{summary.averageYield.toFixed(1)}%</dd></div>
+            <div><dt>Open alerts</dt><dd>{summary.activeAlerts}</dd></div>
+            <div><dt>Data complete</dt><dd>{summary.completeness.toFixed(0)}%</dd></div>
+            <div><dt>Tools shown</dt><dd>{data.equipment.length}</dd></div>
           </dl>
         </section>
 
-        <section className="toolbar" aria-label="Filters, simulation scenario and exports">
+        <section className="toolbar" aria-label="Filters, scenario and downloads">
           <div className="filter-grid">
             <label>
               Equipment
@@ -617,7 +615,7 @@ export default function App() {
             </label>
           </div>
           <fieldset className="scenario-fieldset">
-            <legend>Simulation scenario</legend>
+            <legend>Scenario</legend>
             <div className="scenario-grid">
               {scenarios.map((scenario) => (
                 <button
@@ -640,8 +638,8 @@ export default function App() {
                 className="btn"
                 title={
                   result.source === 'api'
-                    ? 'Latest 500 synthetic measurements, unfiltered'
-                    : 'Export the synthetic measurements currently in view'
+                    ? 'Download the latest 500 measurements'
+                    : 'Download the measurements shown here'
                 }
                 onClick={() => void handleExport(format)}
               >
@@ -652,7 +650,7 @@ export default function App() {
         </section>
 
         {(selectedEquipment || selectedLot) && (
-          <section className="drilldown-grid" aria-label="Selection details">
+          <section className="drilldown-grid" aria-label="Selected item details">
             {selectedEquipment && (
               <article className="panel-card" aria-labelledby="equipment-detail-title">
                 <h2 id="equipment-detail-title">
@@ -667,7 +665,7 @@ export default function App() {
                   <div><dt>Yield</dt><dd>{selectedEquipment.yieldPercent.toFixed(1)}%</dd></div>
                   <div><dt>Last seen</dt><dd>{selectedEquipment.lastSeen}</dd></div>
                   <div>
-                    <dt>Measurements in view</dt>
+                    <dt>Measurements shown</dt>
                     <dd>
                       {data.measurements.filter((m) => m.equipmentId === selectedEquipment.id).length}
                     </dd>
@@ -699,12 +697,12 @@ export default function App() {
           </section>
         )}
 
-        <section className="main-panel" aria-label="Process chart and equipment status">
+        <section className="main-panel" aria-label="Chart and tool status">
           <SpcChart data={data} />
           <aside className="equipment-list" aria-labelledby="equipment-title">
             <div className="equipment-list-head">
-              <h2 id="equipment-title">Equipment status</h2>
-              <p>Select a tool to focus the chart and alerts.</p>
+              <h2 id="equipment-title">Tool status</h2>
+              <p>Pick a tool to see its chart and alerts.</p>
             </div>
             {data.equipment.map((item) => (
               <button
@@ -712,23 +710,23 @@ export default function App() {
                 type="button"
                 className={`equipment-row status-${item.status}`}
                 onClick={() => updateFilter('equipmentId', item.id)}
-                aria-label={`Filter dashboard to ${item.id}, ${item.name}, status ${item.status}`}
+                aria-label={`Show ${item.id}, ${item.name}, status ${item.status}`}
                 aria-pressed={filters.equipmentId === item.id}
               >
                 <span className="status-dot" aria-hidden="true" />
                 <span className="equipment-row-main">
                   <strong>{item.id}</strong>
                   <small>{item.name} · {item.recipe} · {item.shift} shift</small>
-                  <small>{item.lotId} · {item.throughputPerHour}/h · last event {item.lastSeen}</small>
+                  <small>{item.lotId} · {item.throughputPerHour}/h · last update {item.lastSeen}</small>
                 </span>
                 <span className="equipment-row-side">
                   <span className="status-word">{item.status}</span>
-                  <small>{item.yieldPercent.toFixed(1)}% yield</small>
+                  <small>{item.yieldPercent.toFixed(1)}% good</small>
                 </span>
               </button>
             ))}
             {data.equipment.length === 0 && (
-              <p className="empty-state">No synthetic equipment matches the selected filters.</p>
+              <p className="empty-state">No tools match these filters.</p>
             )}
           </aside>
         </section>
@@ -736,9 +734,9 @@ export default function App() {
         <section className="alerts-card" aria-labelledby="alerts-title">
           <div className="section-heading">
             <div>
-              <h2 id="alerts-title">Alerts requiring review</h2>
+              <h2 id="alerts-title">Alerts to review</h2>
             </div>
-            <p>{data.alerts.length} synthetic alerts in view</p>
+            <p>{data.alerts.length} alerts shown</p>
           </div>
 
           {ackNotice && (
@@ -755,7 +753,7 @@ export default function App() {
           {ackTarget && (
             <form
               className="ack-form"
-              aria-label={`Acknowledge alert ${ackTarget.rule} on ${ackTarget.equipmentId}`}
+              aria-label={`Mark alert ${ackTarget.rule} on ${ackTarget.equipmentId} as seen`}
               onSubmit={(event) => {
                 event.preventDefault();
                 void submitAcknowledgement();
@@ -763,16 +761,16 @@ export default function App() {
             >
               <div>
                 <strong>
-                  Acknowledge {ackTarget.rule} on {ackTarget.equipmentId}
+                  Mark {ackTarget.rule} on {ackTarget.equipmentId} as seen
                 </strong>
                 <small>
                   {isLocalAck(ackTarget)
-                    ? 'Local demo acknowledgement — recorded in this browser only, not sent to the API.'
-                    : 'This acknowledgement is stored by the ProcessLens API and added to the audit trail.'}
+                    ? 'Demo only. This is saved in your browser, not on the server.'
+                    : 'This will be saved on the server and added to the history.'}
                 </small>
               </div>
               <label>
-                Operator name
+                Your name
                 <input
                   value={signedInViaApi && authUser ? authUser.username : ackActor}
                   onChange={(event) => setAckActor(event.target.value)}
@@ -781,12 +779,12 @@ export default function App() {
                 />
                 {signedInViaApi && (
                   <small id="ack-actor-note">
-                    Taken from your signed-in account; the server records this identity.
+                    From your account.
                   </small>
                 )}
               </label>
               <label>
-                Comment (optional)
+                Note (optional)
                 <input
                   value={ackComment}
                   onChange={(event) => setAckComment(event.target.value)}
@@ -796,7 +794,7 @@ export default function App() {
               </label>
               <div className="ack-actions">
                 <button type="submit" className="btn primary" disabled={ackSubmitting}>
-                  {ackSubmitting ? 'Acknowledging…' : 'Confirm acknowledgement'}
+                  {ackSubmitting ? 'Saving…' : 'Mark as seen'}
                 </button>
                 <button
                   type="button"
@@ -814,20 +812,20 @@ export default function App() {
           )}
 
           {data.alerts.length === 0 ? (
-            <p className="empty-state">No alerts match the selected equipment and lot.</p>
+            <p className="empty-state">No alerts for this tool and lot.</p>
           ) : (
             <div className="table-wrap">
               <table>
-                <caption>Synthetic SPC alerts for the selected equipment and lot</caption>
+                <caption>Alerts for the selected tool and lot</caption>
                 <thead>
                   <tr>
                     <th scope="col">Severity</th>
-                    <th scope="col">Equipment</th>
+                    <th scope="col">Tool</th>
                     <th scope="col">Lot</th>
                     <th scope="col">Rule</th>
-                    <th scope="col">Finding</th>
-                    <th scope="col">Detected</th>
-                    <th scope="col">State</th>
+                    <th scope="col">What happened</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Status</th>
                     <th scope="col">Action</th>
                   </tr>
                 </thead>
@@ -843,7 +841,7 @@ export default function App() {
                       <td>
                         {alert.acknowledged ? (
                           <>
-                            Acknowledged
+                            Seen
                             {alert.acknowledgedBy && (
                               <span className="ack-meta"> by {alert.acknowledgedBy}</span>
                             )}
@@ -852,7 +850,7 @@ export default function App() {
                             )}
                           </>
                         ) : (
-                          'Active'
+                          'Open'
                         )}
                       </td>
                       <td>
@@ -862,8 +860,8 @@ export default function App() {
                               type="button"
                               className="btn small"
                               disabled={!canAcknowledge}
-                              title={canAcknowledge ? undefined : 'Operator role required'}
-                              aria-label={`Acknowledge alert ${alert.rule} on ${alert.equipmentId}`}
+                              title={canAcknowledge ? undefined : 'Operators only'}
+                              aria-label={`Mark alert ${alert.rule} on ${alert.equipmentId} as seen`}
                               onClick={() => {
                                 setAckTarget(alert);
                                 setAckError(null);
@@ -873,10 +871,10 @@ export default function App() {
                                 }
                               }}
                             >
-                              Acknowledge
+                              Mark as seen
                             </button>
                             {!canAcknowledge && (
-                              <span className="ack-meta">Operator role required</span>
+                              <span className="ack-meta">Operators only</span>
                             )}
                           </>
                         )}
@@ -892,12 +890,12 @@ export default function App() {
         <section className="panel-card audit-card" aria-labelledby="audit-title">
           <div className="section-heading">
             <div>
-              <h2 id="audit-title">Audit trail</h2>
+              <h2 id="audit-title">History</h2>
             </div>
-            <p>{data.auditEvents.length} synthetic audit events</p>
+            <p>{data.auditEvents.length} events</p>
           </div>
           {data.auditEvents.length === 0 ? (
-            <p className="empty-state">No audit events yet. Acknowledgements will appear here.</p>
+            <p className="empty-state">Nothing here yet. Alerts you mark as seen will show up here.</p>
           ) : (
             <ul className="audit-list">
               {data.auditEvents.map((event) => (
@@ -921,7 +919,7 @@ export default function App() {
 
       <footer>
         <strong>ProcessLens</strong>
-        <span>Synthetic data only. Built to demonstrate industrial software, SPC, and test automation.</span>
+        <span>Demo data only.</span>
       </footer>
     </div>
   );

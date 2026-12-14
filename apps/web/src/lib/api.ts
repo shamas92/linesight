@@ -114,8 +114,8 @@ export async function login(username: string, password: string): Promise<LoginRe
   if (!response.ok) {
     throw new ApiError(
       response.status === 401
-        ? 'Sign-in failed: invalid username or password.'
-        : `Sign-in failed with HTTP ${response.status}.`,
+        ? 'Wrong username or password.'
+        : `Sign-in failed (error ${response.status}).`,
       response.status,
     );
   }
@@ -187,7 +187,7 @@ export async function fetchDashboard(filters: DashboardFilters): Promise<Dashboa
     return {
       data: createDemoDashboard(filters),
       source: 'demo-fallback',
-      warning: `${reason === 'Failed to fetch' ? 'Live API unavailable' : reason}. Showing built-in synthetic demo data.`,
+      warning: `${reason === 'Failed to fetch' ? 'Server offline' : reason}. Showing demo data.`,
       unauthorized: isUnauthorized(error),
     };
   } finally {
@@ -213,7 +213,7 @@ export async function acknowledgeAlert(
       response.status === 401
         ? 'Your session has expired. Please sign in again.'
         : response.status === 403
-          ? 'Operator role required to acknowledge alerts.'
+          ? 'Only operators can mark alerts as seen.'
           : `Acknowledge request failed with HTTP ${response.status}`,
       response.status,
     );
