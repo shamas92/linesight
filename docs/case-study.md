@@ -53,4 +53,4 @@ smoke test:
   are added; CI is the source of truth.
 
 
-Live synthetic demo: https://linesight-zeta.vercel.app
+Live full-stack demo: https://linesight-web.onrender.com (API + PostgreSQL on Render free tier; synthetic demo login operator/operator-demo). Static demo: https://linesight-zeta.vercel.app

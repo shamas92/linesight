@@ -6,7 +6,7 @@ LineSight is a synthetic equipment-data and statistical process control (SPC) pl
 
 > All equipment, lots, measurements and alerts in this repository are synthetic. LineSight does not contain or claim access to real factory or semiconductor-fab data.
 
-**Live synthetic demo:** https://linesight-zeta.vercel.app (dashboard with built-in synthetic demo data; sign in locally in demo mode, or run the API with Docker Compose for the full authenticated workflow).
+**Live demo (full stack):** https://linesight-web.onrender.com — real ASP.NET Core API and PostgreSQL on Render free tier (first load may take a minute while the service wakes). Sign in with the synthetic demo account `operator` / `operator-demo`. Fast static demo: https://linesight-zeta.vercel.app
 
 ![LineSight dashboard](docs/images/dashboard.png)
 
