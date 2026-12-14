@@ -1,5 +1,7 @@
 # ProcessLens
 
+[![CI](https://github.com/shamas92/processlens/actions/workflows/ci.yml/badge.svg)](https://github.com/shamas92/processlens/actions/workflows/ci.yml)
+
 ProcessLens is a synthetic equipment-data and statistical process control (SPC) platform. It simulates manufacturing equipment, detects process drift and abnormal sensor behaviour, and presents the evidence in an operator dashboard.
 
 > All equipment, lots, measurements and alerts in this repository are synthetic. ProcessLens does not contain or claim access to real factory or semiconductor-fab data.
