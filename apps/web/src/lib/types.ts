@@ -81,8 +81,28 @@ export interface DashboardFilters {
 
 export type DashboardSource = 'api' | 'demo-fallback';
 
+export type Role = 'Viewer' | 'Operator' | 'Admin';
+
+export interface AuthUser {
+  authEnabled: boolean;
+  username: string;
+  role: Role;
+  /** True when this identity exists only in this browser (demo mode). */
+  demo?: boolean;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresAt: string;
+  username: string;
+  role: Role;
+}
+
 export interface DashboardResult {
   data: DashboardData;
   source: DashboardSource;
   warning?: string;
+  /** True when the API answered 401; the stored token should be cleared. */
+  unauthorized?: boolean;
 }

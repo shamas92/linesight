@@ -1,9 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SpcChart } from './components/SpcChart';
-import { acknowledgeAlert, exportUrl, fetchDashboard, type ExportFormat } from './lib/api';
+import {
+  acknowledgeAlert,
+  clearAccessToken,
+  clearDemoUser,
+  downloadExport,
+  fetchDashboard,
+  fetchMe,
+  getAccessToken,
+  getDemoUser,
+  isUnauthorized,
+  login,
+  setAccessToken,
+  setDemoUser,
+  type ExportFormat,
+} from './lib/api';
 import { createDemoDashboard } from './lib/demoData';
 import type {
   AuditEvent,
+  AuthUser,
   DashboardFilters,
   DashboardResult,
   ProcessAlert,
@@ -87,20 +102,67 @@ export default function App() {
   const [ackSubmitting, setAckSubmitting] = useState(false);
   const [ackError, setAckError] = useState<string | null>(null);
   const [ackNotice, setAckNotice] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => getDemoUser());
+  const [hasToken, setHasToken] = useState<boolean>(() => getAccessToken() !== null);
+  const [showLogin, setShowLogin] = useState(false);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authVersion, setAuthVersion] = useState(0);
+
+  const signedInViaApi = authUser !== null && !authUser.demo && hasToken;
+  const canAcknowledge = authUser === null || authUser.role !== 'Viewer';
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     fetchDashboard(filters).then((nextResult) => {
-      if (!cancelled) {
-        setResult(nextResult);
-        setLoading(false);
+      if (cancelled) return;
+      setResult(nextResult);
+      setLoading(false);
+      if (nextResult.unauthorized && getAccessToken() !== null) {
+        clearAccessToken();
+        setHasToken(false);
+        setAuthUser((current) => (current?.demo ? current : null));
+        setShowLogin(true);
+        setAuthNotice('Your session has expired. Please sign in again.');
+      } else if (nextResult.unauthorized) {
+        setAuthNotice('Live data requires sign-in. Showing synthetic demo data; use Sign in for the operator workflow.');
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, authVersion]);
+
+  // Restore an API session from a stored token on first load.
+  useEffect(() => {
+    if (getAccessToken() === null) return;
+    let cancelled = false;
+    fetchMe()
+      .then((me) => {
+        if (cancelled) return;
+        clearDemoUser();
+        setAuthUser(me);
+        setHasToken(true);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (isUnauthorized(error)) {
+          clearAccessToken();
+          setHasToken(false);
+          setAuthUser((current) => (current?.demo ? current : null));
+          setShowLogin(true);
+          setAuthNotice('Your session has expired. Please sign in again.');
+        }
+        // Network failure: keep any local demo identity and demo fallback data.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setKnownRecipes((current) => {
@@ -169,9 +231,93 @@ export default function App() {
     ]);
   };
 
+  const enterDemoMode = () => {
+    const demoUser: AuthUser = {
+      username: 'demo-operator',
+      role: 'Operator',
+      authEnabled: false,
+      demo: true,
+    };
+    setDemoUser(demoUser);
+    setAuthUser(demoUser);
+    setShowLogin(false);
+    setLoginPassword('');
+    setAuthError(null);
+    setAuthNotice(
+      'Demo mode: signed in locally as demo-operator (Operator). No server authentication.',
+    );
+  };
+
+  const submitLogin = async () => {
+    if (loginSubmitting) return;
+    const username = loginUsername.trim();
+    if (!username || !loginPassword) {
+      setAuthError('Enter both a username and a password.');
+      return;
+    }
+    setLoginSubmitting(true);
+    setAuthError(null);
+    setAuthNotice(null);
+    try {
+      const session = await login(username, loginPassword);
+      setAccessToken(session.accessToken);
+      setHasToken(true);
+      clearDemoUser();
+      let me: AuthUser = {
+        authEnabled: true,
+        username: session.username,
+        role: session.role,
+      };
+      try {
+        me = await fetchMe();
+      } catch {
+        // Login succeeded; keep the identity from the login response.
+      }
+      setAuthUser(me);
+      setShowLogin(false);
+      setLoginPassword('');
+      setAuthNotice(
+        me.authEnabled
+          ? `Signed in as ${me.username} (${me.role}).`
+          : `Signed in as ${me.username} (${me.role}). Server authentication is disabled.`,
+      );
+      setAuthVersion((version) => version + 1);
+    } catch (error) {
+      if (result.source === 'demo-fallback') {
+        // API unreachable: fall back to a clearly labelled local demo identity.
+        enterDemoMode();
+      } else {
+        setAuthError(
+          error instanceof Error ? error.message : 'Sign-in failed. Please retry.',
+        );
+      }
+    } finally {
+      setLoginSubmitting(false);
+    }
+  };
+
+  const signOut = () => {
+    clearAccessToken();
+    clearDemoUser();
+    setHasToken(false);
+    setAuthUser(null);
+    setAckTarget(null);
+    setAuthError(null);
+    setAuthNotice('Signed out.');
+    setAuthVersion((version) => version + 1);
+  };
+
+  const handleSessionExpired = () => {
+    clearAccessToken();
+    setHasToken(false);
+    setAuthUser((current) => (current?.demo ? current : null));
+    setShowLogin(true);
+    setAuthNotice('Your session has expired. Please sign in again.');
+  };
+
   const submitAcknowledgement = async () => {
     if (!ackTarget || ackSubmitting) return;
-    const actor = ackActor.trim() || 'Operator';
+    const actor = signedInViaApi && authUser ? authUser.username : ackActor.trim() || 'Operator';
     const comment = ackComment.trim();
     setAckSubmitting(true);
     setAckError(null);
@@ -192,6 +338,10 @@ export default function App() {
       setAckTarget(null);
       setAckComment('');
     } catch (error) {
+      if (isUnauthorized(error)) {
+        handleSessionExpired();
+        setAckTarget(null);
+      }
       setAckError(
         error instanceof Error
           ? `Could not acknowledge the alert: ${error.message}`
@@ -236,6 +386,24 @@ export default function App() {
     );
   };
 
+  const handleExport = async (format: ExportFormat) => {
+    if (result.source !== 'api') {
+      exportDemo(format);
+      return;
+    }
+    try {
+      await downloadExport(format);
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        handleSessionExpired();
+      } else {
+        setAuthError(
+          error instanceof Error ? error.message : 'Export failed. Please retry.',
+        );
+      }
+    }
+  };
+
   const selectedEquipment =
     filters.equipmentId === 'all'
       ? null
@@ -264,10 +432,117 @@ export default function App() {
           <span className={result.source === 'api' ? 'source-badge api' : 'source-badge fallback'}>
             {result.source === 'api' ? 'Live API' : 'Demo fallback'}
           </span>
+          {authUser ? (
+            <>
+              <span className="user-chip" aria-label={`Signed in as ${authUser.username}, role ${authUser.role}`}>
+                {authUser.username} · {authUser.role} ·{' '}
+                {authUser.demo
+                  ? 'Demo auth (local only)'
+                  : authUser.authEnabled
+                    ? 'Auth enabled'
+                    : 'Auth disabled'}
+              </span>
+              <button type="button" className="btn small" onClick={signOut}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn small"
+              aria-expanded={showLogin}
+              onClick={() => {
+                setShowLogin((current) => !current);
+                setAuthError(null);
+              }}
+            >
+              Sign in
+            </button>
+          )}
         </div>
       </header>
 
       <main id="main-content" className="dashboard">
+        {(authNotice || authError) && (
+          <div aria-live="polite">
+            {authNotice && (
+              <p className="notice auth-message" role="status">
+                {authNotice}
+              </p>
+            )}
+            {authError && (
+              <p className="error-message auth-message" role="alert">
+                {authError}
+              </p>
+            )}
+          </div>
+        )}
+
+        {showLogin && !authUser && (
+          <section className="panel-card auth-card" aria-labelledby="login-title">
+            <div>
+              <p className="eyebrow">Operator sign-in</p>
+              <h2 id="login-title">Sign in to ProcessLens</h2>
+              <p>
+                Viewer accounts can inspect synthetic data. Acknowledging alerts requires the
+                Operator or Admin role.
+                {result.source === 'demo-fallback' &&
+                  ' The API is currently unreachable, so sign-in will continue in local demo mode.'}
+              </p>
+            </div>
+            <form
+              className="login-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitLogin();
+              }}
+            >
+              <label>
+                Username
+                <input
+                  value={loginUsername}
+                  onChange={(event) => setLoginUsername(event.target.value)}
+                  autoComplete="username"
+                  disabled={loginSubmitting}
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={loginPassword}
+                  onChange={(event) => setLoginPassword(event.target.value)}
+                  autoComplete="current-password"
+                  disabled={loginSubmitting}
+                />
+              </label>
+              <div className="ack-actions">
+                <button type="submit" className="btn primary" disabled={loginSubmitting}>
+                  {loginSubmitting ? 'Signing in…' : 'Sign in'}
+                </button>
+                {result.source === 'demo-fallback' && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={loginSubmitting}
+                    onClick={enterDemoMode}
+                  >
+                    Continue in demo mode
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={loginSubmitting}
+                  onClick={() => setShowLogin(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
         <section className="hero" aria-labelledby="dashboard-title">
           <div>
             <p className="eyebrow">Industrial process observability</p>
@@ -377,23 +652,21 @@ export default function App() {
             </p>
           </div>
           <div className="export-actions">
-            {exportButtons.map(({ format, label }) =>
-              result.source === 'api' ? (
-                <a
-                  key={format}
-                  className="btn"
-                  href={exportUrl(format)}
-                  download
-                  title="Latest 500 synthetic measurements, unfiltered"
-                >
-                  {label}
-                </a>
-              ) : (
-                <button key={format} type="button" className="btn" onClick={() => exportDemo(format)}>
-                  {label}
-                </button>
-              ),
-            )}
+            {exportButtons.map(({ format, label }) => (
+              <button
+                key={format}
+                type="button"
+                className="btn"
+                title={
+                  result.source === 'api'
+                    ? 'Latest 500 synthetic measurements, unfiltered'
+                    : 'Export the synthetic measurements currently in view'
+                }
+                onClick={() => void handleExport(format)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </section>
 
@@ -553,10 +826,16 @@ export default function App() {
               <label>
                 Operator name
                 <input
-                  value={ackActor}
+                  value={signedInViaApi && authUser ? authUser.username : ackActor}
                   onChange={(event) => setAckActor(event.target.value)}
-                  disabled={ackSubmitting}
+                  disabled={ackSubmitting || signedInViaApi}
+                  aria-describedby={signedInViaApi ? 'ack-actor-note' : undefined}
                 />
+                {signedInViaApi && (
+                  <small id="ack-actor-note">
+                    Taken from your signed-in account; the server records this identity.
+                  </small>
+                )}
               </label>
               <label>
                 Comment (optional)
@@ -630,18 +909,28 @@ export default function App() {
                       </td>
                       <td>
                         {!alert.acknowledged && (
-                          <button
-                            type="button"
-                            className="btn small"
-                            aria-label={`Acknowledge alert ${alert.rule} on ${alert.equipmentId}`}
-                            onClick={() => {
-                              setAckTarget(alert);
-                              setAckError(null);
-                              setAckNotice(null);
-                            }}
-                          >
-                            Acknowledge
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              className="btn small"
+                              disabled={!canAcknowledge}
+                              title={canAcknowledge ? undefined : 'Operator role required'}
+                              aria-label={`Acknowledge alert ${alert.rule} on ${alert.equipmentId}`}
+                              onClick={() => {
+                                setAckTarget(alert);
+                                setAckError(null);
+                                setAckNotice(null);
+                                if (authUser && !signedInViaApi) {
+                                  setAckActor(authUser.username);
+                                }
+                              }}
+                            >
+                              Acknowledge
+                            </button>
+                            {!canAcknowledge && (
+                              <span className="ack-meta">Operator role required</span>
+                            )}
+                          </>
                         )}
                       </td>
                     </tr>
