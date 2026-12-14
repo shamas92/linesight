@@ -35,7 +35,7 @@
 - [x] observability: correlation IDs, health endpoints, structured logs and Prometheus metrics
 - [x] load smoke test
 - [x] architecture decision records
-- [ ] demo video
+- [x] demo video
 - [x] portfolio case study
 
 ## Milestone 0.5 — Live operator view
