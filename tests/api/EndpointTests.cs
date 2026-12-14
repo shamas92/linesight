@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using ProcessLens.Api.Contracts;
 using Xunit;
@@ -9,6 +11,11 @@ namespace ProcessLens.Api.Tests;
 public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly HttpClient _client;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     public EndpointTests(WebApplicationFactory<Program> factory)
     {
@@ -21,7 +28,7 @@ public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>
         var response = await _client.GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var health = await response.Content.ReadFromJsonAsync<HealthResponse>();
+        var health = await response.Content.ReadFromJsonAsync<HealthResponse>(JsonOptions);
         Assert.NotNull(health);
         Assert.Equal("Healthy", health.Status);
         Assert.Equal("Synthetic", health.DataMode);
@@ -31,7 +38,7 @@ public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>
     public async Task GetEquipment_ReturnsSeededEquipmentWithSensors()
     {
         var equipment = await _client.GetFromJsonAsync<List<EquipmentResponse>>(
-            "/api/equipment");
+            "/api/equipment", JsonOptions);
 
         Assert.NotNull(equipment);
         Assert.Equal(3, equipment.Count);
@@ -72,7 +79,7 @@ public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>
                 StartTime: DateTimeOffset.UtcNow.AddMinutes(-30)));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var run = await response.Content.ReadFromJsonAsync<SimulationRunResponse>();
+        var run = await response.Content.ReadFromJsonAsync<SimulationRunResponse>(JsonOptions);
         Assert.NotNull(run);
         Assert.Equal(12, run.GeneratedMeasurements);
     }
@@ -94,7 +101,7 @@ public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>
     public async Task GetDashboard_ReturnsSyntheticDashboardContract()
     {
         var dashboard = await _client.GetFromJsonAsync<DashboardResponse>(
-            "/api/dashboard?equipmentId=all&lotId=all&scenario=spike");
+            "/api/dashboard?equipmentId=all&lotId=all&scenario=spike", JsonOptions);
 
         Assert.NotNull(dashboard);
         Assert.True(dashboard.Synthetic);
