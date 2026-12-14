@@ -6,6 +6,10 @@ ProcessLens is a synthetic equipment-data and statistical process control (SPC) 
 
 > All equipment, lots, measurements and alerts in this repository are synthetic. ProcessLens does not contain or claim access to real factory or semiconductor-fab data.
 
+**Live synthetic demo:** https://processlens-plum.vercel.app (dashboard with built-in synthetic demo data; sign in locally in demo mode, or run the API with Docker Compose for the full authenticated workflow).
+
+![ProcessLens dashboard](docs/images/dashboard.png)
+
 ## Why this project exists
 
 The project turns hands-on manufacturing and equipment-data experience into current, inspectable software evidence:
@@ -47,7 +51,7 @@ infra/                 local infrastructure
 
 ## Current milestone
 
-Operator workflow v0.3:
+Production proof v0.4:
 
 - deterministic synthetic sensor scenarios
 - SPC control limits and Cp/Cpk
@@ -57,7 +61,12 @@ Operator workflow v0.3:
 - alert acknowledgement with operator comments and an audit trail
 - equipment and lot drill-down with recipe and shift filters
 - CSV, JSON and KNIME-compatible measurement exports
-- unit, API, PostgreSQL integration and browser tests
-- CI for Python, .NET, web and Docker images
+- JWT auth with Viewer/Operator/Admin roles (synthetic demo users)
+- correlation IDs, `/health/live`, `/health/ready` and Prometheus `/metrics`
+- Docker Compose stack, GHCR image publishing and a Render blueprint
+- unit, API, PostgreSQL integration, browser and load-smoke tests in CI
 
-See [docs/roadmap.md](docs/roadmap.md) for the step-by-step build plan and [docs/architecture.md](docs/architecture.md) for system boundaries and data flow.
+See [docs/deployment.md](docs/deployment.md) for run/deploy options,
+[docs/case-study.md](docs/case-study.md) for the portfolio case study,
+[docs/adr](docs/adr/) for architecture decisions and
+[docs/roadmap.md](docs/roadmap.md) for the step-by-step build plan.

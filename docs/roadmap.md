@@ -30,12 +30,13 @@
 
 ## Milestone 0.4 — Production proof
 
-- authentication and roles
-- deployed demo with synthetic data
-- observability: health, logs, metrics and traces
-- load smoke test
-- architecture decision records
-- demo video and portfolio case study
+- [x] authentication and roles
+- [x] deployed web demo with synthetic data (Vercel; API via Docker Compose/Render blueprint)
+- [x] observability: correlation IDs, health endpoints, structured logs and Prometheus metrics
+- [x] load smoke test
+- [x] architecture decision records
+- [ ] demo video
+- [x] portfolio case study
 
 ## Definition of done for each step
 
