@@ -10,7 +10,7 @@ LineSight is a synthetic equipment-data and statistical process control (SPC) pl
 
 ![LineSight dashboard](docs/images/dashboard.png)
 
-**[Watch the 56-second demo video](docs/media/linesight-demo.mp4)** — live drift, alert details, mark as seen, and chart tools. Demo data only.
+**[Watch the 45-second demo video](docs/media/linesight-demo.mp4)** — live drift, alert details, mark as seen, and chart tools, with voiceover and subtitles. Demo data only.
 
 ## What I built
 
