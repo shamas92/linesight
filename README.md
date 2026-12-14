@@ -47,14 +47,17 @@ infra/                 local infrastructure
 
 ## Current milestone
 
-Persistence v0.2 foundation:
+Operator workflow v0.3:
 
 - deterministic synthetic sensor scenarios
 - SPC control limits and Cp/Cpk
 - Western Electric/Nelson-style rule checks
-- equipment, measurement and alert API
-- operator dashboard with trend and alert views
-- unit, API and browser tests
-- CI for Python, .NET and web
+- PostgreSQL persistence with checked-in EF Core migrations
+- idempotent measurement ingestion
+- alert acknowledgement with operator comments and an audit trail
+- equipment and lot drill-down with recipe and shift filters
+- CSV, JSON and KNIME-compatible measurement exports
+- unit, API, PostgreSQL integration and browser tests
+- CI for Python, .NET, web and Docker images
 
 See [docs/roadmap.md](docs/roadmap.md) for the step-by-step build plan and [docs/architecture.md](docs/architecture.md) for system boundaries and data flow.

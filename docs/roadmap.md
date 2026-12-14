@@ -12,21 +12,21 @@
 
 ## Milestone 0.2 — Persistence and ingestion
 
-- PostgreSQL schema, EF Core persistence and checked-in initial migration
-- idempotent measurement ingestion
-- duplicate, late and out-of-order handling
-- seeded demo dataset
-- Testcontainers integration tests
-- Docker Compose for API, web and PostgreSQL
+- [x] PostgreSQL schema, EF Core persistence and checked-in initial migration
+- [x] idempotent measurement ingestion
+- [x] duplicate, late and out-of-order handling
+- [x] seeded demo dataset
+- [x] Testcontainers integration tests
+- [x] Docker Compose for API, web and PostgreSQL
 
 ## Milestone 0.3 — Operator workflow
 
-- alert acknowledgement and comments
-- audit trail
-- equipment and lot drill-down
-- recipe and shift filters
-- CSV/JSON export
-- KNIME-compatible analysis export
+- [x] alert acknowledgement and comments
+- [x] audit trail
+- [x] equipment and lot drill-down
+- [x] recipe and shift filters
+- [x] CSV/JSON export
+- [x] KNIME-compatible analysis export
 
 ## Milestone 0.4 — Production proof
 
