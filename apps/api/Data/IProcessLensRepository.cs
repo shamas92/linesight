@@ -35,6 +35,16 @@ public interface IProcessLensRepository
 
     IReadOnlyList<Lot> GetLots();
 
+    Lot? GetLotById(Guid lotId);
+
+    Alert? GetAlertById(Guid alertId);
+
+    Alert? AcknowledgeAlert(
+        Guid alertId,
+        string actor,
+        string? comment,
+        DateTimeOffset timestamp);
+
     IReadOnlyList<Measurement> GetMeasurements(MeasurementQuery query);
 
     IReadOnlyList<Alert> GetAlerts(AlertQuery query);

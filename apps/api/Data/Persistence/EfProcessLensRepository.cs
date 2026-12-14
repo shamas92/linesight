@@ -50,6 +50,52 @@ public sealed class EfProcessLensRepository(ProcessLensDbContext dbContext)
         .Select(item => item.ToDomain())
         .ToArray();
 
+    public Lot? GetLotById(Guid lotId) => dbContext.Lots
+        .AsNoTracking()
+        .FirstOrDefault(item => item.Id == lotId)
+        ?.ToDomain();
+
+    public Alert? GetAlertById(Guid alertId) => dbContext.Alerts
+        .AsNoTracking()
+        .FirstOrDefault(item => item.Id == alertId)
+        ?.ToDomain();
+
+    public Alert? AcknowledgeAlert(
+        Guid alertId,
+        string actor,
+        string? comment,
+        DateTimeOffset timestamp)
+    {
+        using var transaction = dbContext.Database.BeginTransaction();
+        var alert = dbContext.Alerts.FirstOrDefault(item => item.Id == alertId);
+        if (alert is null)
+        {
+            return null;
+        }
+
+        if (alert.AcknowledgedAt.HasValue)
+        {
+            return alert.ToDomain();
+        }
+
+        alert.AcknowledgedAt = timestamp;
+        alert.AcknowledgedBy = actor;
+        alert.AcknowledgementComment = comment;
+        dbContext.AuditEvents.Add(new AuditEvent(
+            Guid.NewGuid(),
+            timestamp,
+            actor,
+            "AlertAcknowledged",
+            "Alert",
+            alertId,
+            string.IsNullOrWhiteSpace(comment)
+                ? $"Alert acknowledged by {actor}."
+                : $"Alert acknowledged by {actor}: {comment}").ToEntity());
+        dbContext.SaveChanges();
+        transaction.Commit();
+        return alert.ToDomain();
+    }
+
     public IReadOnlyList<Measurement> GetMeasurements(MeasurementQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);

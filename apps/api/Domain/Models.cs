@@ -77,7 +77,9 @@ public sealed record Alert(
     string Rule,
     string Message,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? AcknowledgedAt);
+    DateTimeOffset? AcknowledgedAt,
+    string? AcknowledgedBy = null,
+    string? AcknowledgementComment = null);
 
 public sealed record AuditEvent(
     Guid Id,

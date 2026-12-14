@@ -39,6 +39,25 @@ public sealed class PostgreSqlPersistenceTests
         Assert.Equal(4, repository.GetSensors().Count);
         Assert.NotEmpty(repository.GetMeasurements(new Data.MeasurementQuery(Take: 10)));
         Assert.NotEmpty(repository.GetAlerts(new Data.AlertQuery(Take: 10)));
+
+        var alert = repository.GetAlerts(new Data.AlertQuery(Take: 10)).First();
+        var acknowledgedAt = new DateTimeOffset(2026, 12, 14, 11, 0, 0, TimeSpan.Zero);
+        var acknowledged = repository.AcknowledgeAlert(
+            alert.Id, "Operator One", "Checked synthetic trend.", acknowledgedAt);
+        var replay = repository.AcknowledgeAlert(
+            alert.Id, "Operator Two", "Overwrite attempt", acknowledgedAt.AddMinutes(5));
+
+        Assert.NotNull(acknowledged);
+        Assert.NotNull(replay);
+        Assert.Equal("Operator One", replay.AcknowledgedBy);
+        Assert.Equal("Checked synthetic trend.", replay.AcknowledgementComment);
+        Assert.Equal(acknowledgedAt, replay.AcknowledgedAt);
+        Assert.Equal(1, await db.AuditEvents.CountAsync(item =>
+            item.EntityId == alert.Id && item.Action == "AlertAcknowledged"));
+        var persisted = await db.Alerts.AsNoTracking()
+            .SingleAsync(item => item.Id == alert.Id);
+        Assert.Equal("Operator One", persisted.AcknowledgedBy);
+        Assert.Equal("Checked synthetic trend.", persisted.AcknowledgementComment);
     }
 
     [Fact]

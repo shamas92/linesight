@@ -92,6 +92,8 @@ public sealed class AlertEntity
     public string Message { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? AcknowledgedAt { get; set; }
+    public string? AcknowledgedBy { get; set; }
+    public string? AcknowledgementComment { get; set; }
 
     /// <summary>Persistence-only natural-key hash used to skip duplicate alerts.</summary>
     public string IdempotencyKey { get; set; } = string.Empty;
@@ -233,7 +235,9 @@ internal static class PersistenceMapping
         entity.Rule,
         entity.Message,
         entity.CreatedAt,
-        entity.AcknowledgedAt);
+        entity.AcknowledgedAt,
+        entity.AcknowledgedBy,
+        entity.AcknowledgementComment);
 
     public static AlertEntity ToEntity(this Alert domain) => new()
     {
@@ -247,6 +251,8 @@ internal static class PersistenceMapping
         Message = domain.Message,
         CreatedAt = domain.CreatedAt,
         AcknowledgedAt = domain.AcknowledgedAt,
+        AcknowledgedBy = domain.AcknowledgedBy,
+        AcknowledgementComment = domain.AcknowledgementComment,
         IdempotencyKey = AlertIdempotencyKey(domain)
     };
 

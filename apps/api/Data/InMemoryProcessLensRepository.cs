@@ -162,6 +162,63 @@ public sealed class InMemoryProcessLensRepository : IProcessLensRepository
         }
     }
 
+    public Lot? GetLotById(Guid lotId)
+    {
+        lock (_gate)
+        {
+            return _lots.FirstOrDefault(lot => lot.Id == lotId);
+        }
+    }
+
+    public Alert? GetAlertById(Guid alertId)
+    {
+        lock (_gate)
+        {
+            return _alerts.FirstOrDefault(alert => alert.Id == alertId);
+        }
+    }
+
+    public Alert? AcknowledgeAlert(
+        Guid alertId,
+        string actor,
+        string? comment,
+        DateTimeOffset timestamp)
+    {
+        lock (_gate)
+        {
+            var index = _alerts.FindIndex(alert => alert.Id == alertId);
+            if (index < 0)
+            {
+                return null;
+            }
+
+            var existing = _alerts[index];
+            if (existing.AcknowledgedAt.HasValue)
+            {
+                return existing;
+            }
+
+            var updated = existing with
+            {
+                AcknowledgedAt = timestamp,
+                AcknowledgedBy = actor,
+                AcknowledgementComment = comment
+            };
+            _alerts[index] = updated;
+            _auditEvents.Add(new AuditEvent(
+                Guid.NewGuid(),
+                timestamp,
+                actor,
+                "AlertAcknowledged",
+                "Alert",
+                alertId,
+                string.IsNullOrWhiteSpace(comment)
+                    ? $"Alert acknowledged by {actor}."
+                    : $"Alert acknowledged by {actor}: {comment}"));
+            return updated;
+        }
+    }
+
     public IReadOnlyList<Measurement> GetMeasurements(MeasurementQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);

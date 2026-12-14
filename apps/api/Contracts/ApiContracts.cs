@@ -74,7 +74,9 @@ public sealed record AlertResponse(
     string Rule,
     string Message,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? AcknowledgedAt)
+    DateTimeOffset? AcknowledgedAt,
+    string? AcknowledgedBy = null,
+    string? AcknowledgementComment = null)
 {
     public static AlertResponse FromDomain(Alert alert) => new(
         alert.Id,
@@ -86,8 +88,87 @@ public sealed record AlertResponse(
         alert.Rule,
         alert.Message,
         alert.CreatedAt,
-        alert.AcknowledgedAt);
+        alert.AcknowledgedAt,
+        alert.AcknowledgedBy,
+        alert.AcknowledgementComment);
 }
+
+public sealed record AcknowledgeAlertRequest(
+    string? Actor = null,
+    string? Comment = null);
+
+public sealed record AuditEventResponse(
+    Guid Id,
+    DateTimeOffset Timestamp,
+    string Actor,
+    string Action,
+    string EntityType,
+    Guid EntityId,
+    string Details)
+{
+    public static AuditEventResponse FromDomain(AuditEvent auditEvent) => new(
+        auditEvent.Id,
+        auditEvent.Timestamp,
+        auditEvent.Actor,
+        auditEvent.Action,
+        auditEvent.EntityType,
+        auditEvent.EntityId,
+        auditEvent.Details);
+}
+
+public sealed record LotResponse(
+    Guid Id,
+    string Code,
+    string Product,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? CompletedAt,
+    LotStatus Status,
+    int MeasurementCount,
+    int MissingCount,
+    int AlertCount,
+    int OpenAlertCount,
+    IReadOnlyList<string> EquipmentCodes,
+    DateTimeOffset? LatestMeasurementAt);
+
+public sealed record LotDetailResponse(
+    Guid Id,
+    string Code,
+    string Product,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? CompletedAt,
+    LotStatus Status,
+    int MeasurementCount,
+    int MissingCount,
+    int AlertCount,
+    int OpenAlertCount,
+    IReadOnlyList<string> EquipmentCodes,
+    DateTimeOffset? LatestMeasurementAt,
+    IReadOnlyList<MeasurementResponse> RecentMeasurements,
+    IReadOnlyList<AlertResponse> RecentAlerts);
+
+public sealed record EquipmentDetailResponse(
+    EquipmentResponse Equipment,
+    IReadOnlyList<string> LotCodes,
+    IReadOnlyList<MeasurementResponse> RecentMeasurements,
+    IReadOnlyList<AlertResponse> RecentAlerts,
+    IReadOnlyList<AuditEventResponse> RecentAuditEvents);
+
+public sealed record ExportMeasurementResponse(
+    DateTimeOffset TimestampUtc,
+    string EquipmentCode,
+    string SensorCode,
+    string LotCode,
+    double? Value,
+    string Unit,
+    string Quality,
+    string Source,
+    bool Synthetic);
+
+public sealed record MeasurementExportResponse(
+    DateTimeOffset GeneratedAt,
+    bool Synthetic,
+    int Count,
+    IReadOnlyList<ExportMeasurementResponse> Measurements);
 
 public sealed record SimulationRunRequest(
     Guid? EquipmentId = null,
@@ -114,6 +195,7 @@ public sealed record DashboardEquipmentResponse(
     string Area,
     string Status,
     string Recipe,
+    string Shift,
     string LotId,
     int ThroughputPerHour,
     double YieldPercent,
@@ -133,7 +215,25 @@ public sealed record DashboardAlertResponse(
     string Rule,
     string Message,
     string DetectedAt,
-    bool Acknowledged);
+    bool Acknowledged,
+    string? AcknowledgedBy = null,
+    string? AcknowledgementComment = null);
+
+public sealed record DashboardLotResponse(
+    string Id,
+    string Product,
+    string Status,
+    int MeasurementCount,
+    int OpenAlertCount);
+
+public sealed record DashboardAuditEventResponse(
+    string Id,
+    string Timestamp,
+    string Actor,
+    string Action,
+    string EntityType,
+    string EntityId,
+    string Details);
 
 public sealed record DashboardControlLimitsResponse(
     double CenterLine,
@@ -148,4 +248,6 @@ public sealed record DashboardResponse(
     IReadOnlyList<DashboardEquipmentResponse> Equipment,
     IReadOnlyList<DashboardMeasurementResponse> Measurements,
     IReadOnlyList<DashboardAlertResponse> Alerts,
-    DashboardControlLimitsResponse ControlLimits);
+    DashboardControlLimitsResponse ControlLimits,
+    IReadOnlyList<DashboardLotResponse> Lots,
+    IReadOnlyList<DashboardAuditEventResponse> AuditEvents);

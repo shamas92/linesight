@@ -61,6 +61,13 @@ Then visit `http://localhost:5080/swagger`.
 | `GET` | `/api/measurements` | Query measurements by equipment, sensor, lot, time range, and `take` |
 | `GET` | `/api/alerts` | Query alerts by equipment, severity, acknowledged state, and `take` |
 | `POST` | `/api/simulations/run` | Generate deterministic synthetic measurements and SPC alerts |
+| `GET` | `/api/dashboard` | Dashboard data with equipment, lot, recipe, shift and scenario filters |
+| `GET` | `/api/lots` / `/api/lots/{id}` | Lot summaries and lot drill-down |
+| `GET` | `/api/equipment/{id}/detail` | Equipment drill-down with recent measurements, alerts and audit events |
+| `POST` | `/api/alerts/{id}/acknowledge` | Acknowledge an alert with operator name and optional comment |
+| `GET` | `/api/audit-events` | Query the audit trail |
+| `GET` | `/api/exports/measurements` | Export measurements as CSV, JSON or KNIME-compatible CSV |
+| `POST` | `/api/measurements/batch` | Idempotent synthetic measurement ingestion |
 
 ### Measurement query example
 
@@ -125,9 +132,7 @@ tests/api/           xUnit unit and endpoint tests
 
 ## Planned next steps
 
-1. Add PostgreSQL with EF Core migrations behind `IProcessLensRepository`.
-2. Add authentication and role-based authorization.
-3. Add alert acknowledgement and audit-event query endpoints.
-4. Add ingestion endpoints for simulated file/MQTT-style batches.
-5. Add Testcontainers integration tests for the PostgreSQL repository.
-6. Add coverage reporting and deployment configuration.
+1. Add authentication and role-based authorization.
+2. Deploy the synthetic demo with health, logs, metrics and traces.
+3. Add a load smoke test and architecture decision records.
+4. Add coverage reporting.

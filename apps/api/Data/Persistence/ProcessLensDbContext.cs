@@ -187,6 +187,8 @@ public sealed class ProcessLensDbContext(DbContextOptions<ProcessLensDbContext> 
             .IsRequired();
         entity.Property(item => item.Rule).HasMaxLength(120).IsRequired();
         entity.Property(item => item.Message).HasMaxLength(1000).IsRequired();
+        entity.Property(item => item.AcknowledgedBy).HasMaxLength(80);
+        entity.Property(item => item.AcknowledgementComment).HasMaxLength(500);
         entity.Property(item => item.IdempotencyKey).HasMaxLength(64).IsRequired();
 
         entity.HasOne(item => item.Equipment)

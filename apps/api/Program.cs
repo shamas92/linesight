@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessLens.Api.Contracts;
@@ -203,6 +206,227 @@ app.MapGet("/api/alerts", (
     .Produces<IReadOnlyList<AlertResponse>>(StatusCodes.Status200OK)
     .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
+app.MapGet("/api/lots", (IProcessLensRepository repository) =>
+        Results.Ok(repository.GetLots()
+            .Select(lot => ToLotResponse(repository, lot))
+            .ToArray()))
+    .WithName("GetLots")
+    .WithTags("Lots")
+    .Produces<IReadOnlyList<LotResponse>>(StatusCodes.Status200OK);
+
+app.MapGet("/api/lots/{id:guid}", (Guid id, IProcessLensRepository repository) =>
+    {
+        var lot = repository.GetLotById(id);
+        return lot is null
+            ? Results.Problem(
+                title: "Lot not found",
+                detail: $"No synthetic lot exists with id '{id}'.",
+                statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(ToLotDetailResponse(repository, lot));
+    })
+    .WithName("GetLotById")
+    .WithTags("Lots")
+    .Produces<LotDetailResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound);
+
+app.MapGet("/api/equipment/{id:guid}/detail", (Guid id, IProcessLensRepository repository) =>
+    {
+        var equipment = repository.GetEquipmentById(id);
+        if (equipment is null)
+        {
+            return Results.Problem(
+                title: "Equipment not found",
+                detail: $"No synthetic equipment exists with id '{id}'.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var measurements = repository.GetMeasurements(
+            new MeasurementQuery(EquipmentId: id, Take: 500));
+        var alerts = repository.GetAlerts(new AlertQuery(EquipmentId: id, Take: 500));
+        var lotCodesById = repository.GetLots().ToDictionary(lot => lot.Id, lot => lot.Code);
+        var lotCodes = measurements
+            .Where(item => item.LotId.HasValue)
+            .Select(item => lotCodesById.TryGetValue(item.LotId!.Value, out var code)
+                ? code
+                : item.LotId.Value.ToString())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var auditEntityIds = alerts.Select(alert => alert.Id).Append(id).ToHashSet();
+        var auditEvents = repository.GetAuditEvents(500)
+            .Where(item => auditEntityIds.Contains(item.EntityId))
+            .Take(20)
+            .Select(AuditEventResponse.FromDomain)
+            .ToArray();
+
+        return Results.Ok(new EquipmentDetailResponse(
+            ToEquipmentResponse(repository, equipment),
+            lotCodes,
+            measurements.Take(20).Select(MeasurementResponse.FromDomain).ToArray(),
+            alerts.Take(20).Select(AlertResponse.FromDomain).ToArray(),
+            auditEvents));
+    })
+    .WithName("GetEquipmentDetail")
+    .WithTags("Equipment")
+    .Produces<EquipmentDetailResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound);
+
+app.MapGet("/api/audit-events", (
+        Guid? entityId,
+        int? take,
+        IProcessLensRepository repository) =>
+    {
+        var requestedTake = take ?? 100;
+        if (requestedTake is < 1 or > 500)
+        {
+            return ValidationProblem(nameof(take), "Take must be between 1 and 500.");
+        }
+
+        var events = repository.GetAuditEvents(500)
+            .Where(item => entityId is null || item.EntityId == entityId.Value)
+            .Take(requestedTake)
+            .Select(AuditEventResponse.FromDomain)
+            .ToArray();
+        return Results.Ok(events);
+    })
+    .WithName("GetAuditEvents")
+    .WithTags("Audit")
+    .Produces<IReadOnlyList<AuditEventResponse>>(StatusCodes.Status200OK)
+    .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+
+app.MapPost("/api/alerts/{id:guid}/acknowledge", (
+        Guid id,
+        AcknowledgeAlertRequest request,
+        IProcessLensRepository repository) =>
+    {
+        var actor = request.Actor?.Trim();
+        var comment = string.IsNullOrWhiteSpace(request.Comment)
+            ? null
+            : request.Comment.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(actor) || actor.Length > 80)
+        {
+            errors[nameof(request.Actor)] =
+                ["Actor is required and must be 1 to 80 characters."];
+        }
+        if (comment is { Length: > 500 })
+        {
+            errors[nameof(request.Comment)] =
+                ["Comment must be at most 500 characters."];
+        }
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(
+                errors,
+                title: "Acknowledgement request is invalid",
+                detail: "Correct the highlighted fields and try again.");
+        }
+
+        var alert = repository.AcknowledgeAlert(
+            id, actor!, comment, DateTimeOffset.UtcNow);
+        return alert is null
+            ? Results.Problem(
+                title: "Alert not found",
+                detail: $"No synthetic alert exists with id '{id}'.",
+                statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(AlertResponse.FromDomain(alert));
+    })
+    .WithName("AcknowledgeAlert")
+    .WithTags("Alerts")
+    .Accepts<AcknowledgeAlertRequest>("application/json")
+    .Produces<AlertResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+
+app.MapGet("/api/exports/measurements", (
+        string? format,
+        Guid? equipmentId,
+        Guid? lotId,
+        int? take,
+        IProcessLensRepository repository) =>
+    {
+        var normalizedFormat = string.IsNullOrWhiteSpace(format)
+            ? "csv"
+            : format.Trim().ToLowerInvariant();
+        if (normalizedFormat is not ("csv" or "json" or "knime"))
+        {
+            return ValidationProblem(
+                nameof(format), "Format must be csv, json, or knime.");
+        }
+
+        var requestedTake = take ?? 500;
+        if (requestedTake is < 1 or > 500)
+        {
+            return ValidationProblem(nameof(take), "Take must be between 1 and 500.");
+        }
+
+        var equipmentById = repository.GetEquipment().ToDictionary(item => item.Id);
+        var sensorsById = repository.GetSensors().ToDictionary(item => item.Id);
+        var lotsById = repository.GetLots().ToDictionary(item => item.Id);
+        var rows = repository.GetMeasurements(new MeasurementQuery(
+                EquipmentId: equipmentId,
+                LotId: lotId,
+                Take: requestedTake))
+            .Select(item => new ExportMeasurementResponse(
+                item.Timestamp.ToUniversalTime(),
+                equipmentById.TryGetValue(item.EquipmentId, out var equipment)
+                    ? equipment.Code
+                    : item.EquipmentId.ToString(),
+                sensorsById.TryGetValue(item.SensorId, out var sensor)
+                    ? sensor.Code
+                    : item.SensorId.ToString(),
+                item.LotId.HasValue && lotsById.TryGetValue(item.LotId.Value, out var lot)
+                    ? lot.Code
+                    : string.Empty,
+                item.Value,
+                sensor?.Unit ?? string.Empty,
+                item.Quality.ToString().ToLowerInvariant(),
+                item.Source,
+                true))
+            .ToArray();
+
+        if (normalizedFormat == "json")
+        {
+            var payload = new MeasurementExportResponse(
+                DateTimeOffset.UtcNow, true, rows.Length, rows);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(
+                payload,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            return Results.File(
+                bytes, "application/json", "processlens-measurements.json");
+        }
+
+        var csv = new StringBuilder();
+        csv.AppendLine(
+            "timestamp_utc,equipment_code,sensor_code,lot_code,value,unit,quality,source,synthetic");
+        foreach (var row in rows)
+        {
+            csv.AppendJoin(',', new[]
+            {
+                Csv(row.TimestampUtc.ToString("O", CultureInfo.InvariantCulture)),
+                Csv(row.EquipmentCode),
+                Csv(row.SensorCode),
+                Csv(row.LotCode),
+                Csv(row.Value?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty),
+                Csv(row.Unit),
+                Csv(row.Quality),
+                Csv(row.Source),
+                Csv(row.Synthetic ? "true" : "false")
+            }).AppendLine();
+        }
+
+        return Results.File(
+            Encoding.UTF8.GetBytes(csv.ToString()),
+            "text/csv",
+            normalizedFormat == "knime"
+                ? "processlens-measurements-knime.csv"
+                : "processlens-measurements.csv");
+    })
+    .WithName("ExportMeasurements")
+    .WithTags("Exports")
+    .Produces(StatusCodes.Status200OK)
+    .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+
 app.MapPost("/api/simulations/run", (
         SimulationRunRequest request,
         SimulationService simulationService) =>
@@ -237,6 +461,8 @@ app.MapGet("/api/dashboard", (
         string? equipmentId,
         string? lotId,
         string? scenario,
+        string? recipe,
+        string? shift,
         IProcessLensRepository repository) =>
     {
         var normalizedScenario = string.IsNullOrWhiteSpace(scenario)
@@ -249,11 +475,33 @@ app.MapGet("/api/dashboard", (
                 "Scenario must be normal, drift, spike, or missing-data.");
         }
 
+        var normalizedShift = string.IsNullOrWhiteSpace(shift)
+            ? "all"
+            : shift.Trim().ToLowerInvariant();
+        if (normalizedShift is not ("all" or "early" or "late" or "night"))
+        {
+            return ValidationProblem(
+                nameof(shift), "Shift must be all, early, late, or night.");
+        }
+
         var allEquipment = repository.GetEquipment();
+        var latestByEquipment = allEquipment.ToDictionary(
+            item => item.Id,
+            item => repository.GetMeasurements(
+                new MeasurementQuery(EquipmentId: item.Id, Take: 1)).FirstOrDefault());
+        string RecipeFor(Equipment item) => $"SYN-{item.Code}-01";
+        string ShiftFor(Equipment item) =>
+            ShiftName(latestByEquipment[item.Id]?.Timestamp);
         var selectedEquipment = allEquipment
             .Where(item => string.IsNullOrWhiteSpace(equipmentId) ||
                            equipmentId == "all" ||
                            string.Equals(item.Code, equipmentId, StringComparison.OrdinalIgnoreCase))
+            .Where(item => string.IsNullOrWhiteSpace(recipe) ||
+                           recipe == "all" ||
+                           string.Equals(RecipeFor(item), recipe.Trim(),
+                               StringComparison.OrdinalIgnoreCase))
+            .Where(item => normalizedShift == "all" ||
+                           ShiftFor(item) == normalizedShift)
             .ToArray();
         var lots = repository.GetLots().ToDictionary(item => item.Id, item => item.Code);
         var sensors = repository.GetSensors().ToDictionary(item => item.Id);
@@ -265,8 +513,7 @@ app.MapGet("/api/dashboard", (
 
         var dashboardEquipment = selectedEquipment.Select(item =>
         {
-            var latest = repository.GetMeasurements(
-                new MeasurementQuery(EquipmentId: item.Id, Take: 1)).FirstOrDefault();
+            var latest = latestByEquipment[item.Id];
             var openAlerts = repository.GetAlerts(
                 new AlertQuery(EquipmentId: item.Id, Acknowledged: false, Take: 500)).Count;
             var status = item.Status switch
@@ -282,7 +529,8 @@ app.MapGet("/api/dashboard", (
                 item.Name,
                 item.Area,
                 status,
-                $"SYN-{item.Code}-01",
+                RecipeFor(item),
+                ShiftFor(item),
                 LotCode(latest?.LotId),
                 Math.Max(12, 42 - openAlerts * 4),
                 Math.Round(Math.Max(90, 99.2 - openAlerts * 1.4), 1),
@@ -324,14 +572,16 @@ app.MapGet("/api/dashboard", (
             .Where(item => string.IsNullOrWhiteSpace(lotId) || lotId == "all" ||
                            string.Equals(LotCode(item.LotId), lotId, StringComparison.OrdinalIgnoreCase))
             .Select(item => new DashboardAlertResponse(
-                item.Id.ToString("N")[..8].ToUpperInvariant(),
+                item.Id.ToString(),
                 item.Severity.ToString().ToLowerInvariant(),
                 equipmentById[item.EquipmentId].Code,
                 LotCode(item.LotId),
                 item.Rule,
                 item.Message,
                 item.CreatedAt.ToString("HH:mm 'UTC'"),
-                item.AcknowledgedAt.HasValue))
+                item.AcknowledgedAt.HasValue,
+                item.AcknowledgedBy,
+                item.AcknowledgementComment))
             .ToList();
 
         if (normalizedScenario != "normal" && selectedEquipment.Length > 0)
@@ -355,7 +605,9 @@ app.MapGet("/api/dashboard", (
                     _ => "Synthetic preview contains missing expected measurements."
                 },
                 DateTimeOffset.UtcNow.ToString("HH:mm 'UTC'"),
-                false));
+                false,
+                null,
+                null));
         }
 
         var primarySensor = selectedEquipment
@@ -373,13 +625,42 @@ app.MapGet("/api/dashboard", (
             primarySensor?.Unit ?? "nm",
             primarySensor?.Name ?? "Critical dimension");
 
+        var allMeasurements = repository.GetMeasurements(new MeasurementQuery(Take: 500));
+        var allAlerts = repository.GetAlerts(new AlertQuery(Take: 500));
+        var dashboardLots = repository.GetLots()
+            .Select(lot => new DashboardLotResponse(
+                lot.Code,
+                lot.Product,
+                lot.Status switch
+                {
+                    LotStatus.InProcess => "in-process",
+                    LotStatus.OnHold => "on-hold",
+                    _ => "completed"
+                },
+                allMeasurements.Count(item => item.LotId == lot.Id),
+                allAlerts.Count(item => item.LotId == lot.Id &&
+                                        !item.AcknowledgedAt.HasValue)))
+            .ToArray();
+        var dashboardAuditEvents = repository.GetAuditEvents(20)
+            .Select(item => new DashboardAuditEventResponse(
+                item.Id.ToString(),
+                item.Timestamp.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+                item.Actor,
+                item.Action,
+                item.EntityType,
+                item.EntityId.ToString(),
+                item.Details))
+            .ToArray();
+
         return Results.Ok(new DashboardResponse(
             DateTimeOffset.UtcNow,
             true,
             dashboardEquipment,
             dashboardMeasurements,
             dashboardAlerts,
-            controlLimits));
+            controlLimits,
+            dashboardLots,
+            dashboardAuditEvents));
     })
     .WithName("GetDashboard")
     .WithTags("Dashboard")
@@ -479,6 +760,89 @@ static EquipmentResponse ToEquipmentResponse(
         measurements.FirstOrDefault()?.Timestamp,
         sensors.Select(SensorResponse.FromDomain).ToArray());
 }
+
+
+static LotResponse ToLotResponse(IProcessLensRepository repository, Lot lot)
+{
+    var measurements = repository.GetMeasurements(
+        new MeasurementQuery(LotId: lot.Id, Take: 500));
+    var alerts = repository.GetAlerts(new AlertQuery(Take: 500))
+        .Where(item => item.LotId == lot.Id)
+        .ToArray();
+    var equipmentById = repository.GetEquipment().ToDictionary(item => item.Id);
+    var equipmentCodes = measurements
+        .Select(item => equipmentById.TryGetValue(item.EquipmentId, out var equipment)
+            ? equipment.Code
+            : item.EquipmentId.ToString())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    return new LotResponse(
+        lot.Id,
+        lot.Code,
+        lot.Product,
+        lot.StartedAt,
+        lot.CompletedAt,
+        lot.Status,
+        measurements.Count,
+        measurements.Count(item => item.Quality == MeasurementQuality.Missing ||
+                                   !item.Value.HasValue),
+        alerts.Length,
+        alerts.Count(item => !item.AcknowledgedAt.HasValue),
+        equipmentCodes,
+        measurements.FirstOrDefault()?.Timestamp);
+}
+
+static LotDetailResponse ToLotDetailResponse(
+    IProcessLensRepository repository,
+    Lot lot)
+{
+    var summary = ToLotResponse(repository, lot);
+    var measurements = repository.GetMeasurements(
+        new MeasurementQuery(LotId: lot.Id, Take: 20));
+    var alerts = repository.GetAlerts(new AlertQuery(Take: 500))
+        .Where(item => item.LotId == lot.Id)
+        .Take(20)
+        .ToArray();
+
+    return new LotDetailResponse(
+        summary.Id,
+        summary.Code,
+        summary.Product,
+        summary.StartedAt,
+        summary.CompletedAt,
+        summary.Status,
+        summary.MeasurementCount,
+        summary.MissingCount,
+        summary.AlertCount,
+        summary.OpenAlertCount,
+        summary.EquipmentCodes,
+        summary.LatestMeasurementAt,
+        measurements.Select(MeasurementResponse.FromDomain).ToArray(),
+        alerts.Select(AlertResponse.FromDomain).ToArray());
+}
+
+static string ShiftName(DateTimeOffset? timestamp)
+{
+    if (timestamp is null)
+    {
+        return "early";
+    }
+
+    return timestamp.Value.ToUniversalTime().Hour switch
+    {
+        >= 6 and <= 13 => "early",
+        >= 14 and <= 21 => "late",
+        _ => "night"
+    };
+}
+
+static string Csv(string value) =>
+    value.Contains('"') || value.Contains(',') ||
+    value.Contains('\n') || value.Contains('\r')
+        ? $"\"{value.Replace("\"", "\"\"")}\""
+        : value;
 
 static IResult ValidationProblem(string field, string message)
 {
