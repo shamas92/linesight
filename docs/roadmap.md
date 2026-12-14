@@ -38,6 +38,13 @@
 - [ ] demo video
 - [x] portfolio case study
 
+## Milestone 0.5 — Live operator view
+
+- [x] live updates with a Live/Paused switch (demo points, or quiet API refresh)
+- [x] alert detail view with nearby measurements and other alerts for the tool
+- [x] chart tools: Last 30 / Last 60 / All, tooltips, alert markers
+- [x] share polish: social preview image, favicon, simple README sections
+
 ## Definition of done for each step
 
 A step is complete only when the code, tests, documentation and a reproducible run command are present. Screenshots alone do not count as proof.

@@ -10,6 +10,23 @@ ProcessLens is a synthetic equipment-data and statistical process control (SPC) 
 
 ![ProcessLens dashboard](docs/images/dashboard.png)
 
+## What I built
+
+A small tool that watches made-up factory data and shows which machine needs
+attention. It has a live chart, alerts you can open and mark as seen, filters
+for tool, lot, recipe and shift, and downloads for the data. Behind the page
+there is a C# API, a PostgreSQL database, and a Python part that makes the
+demo data and checks it for problems. All data is made up. No real factory
+data is used.
+
+## What I learned
+
+- How to keep a chart easy to read when new points keep arriving
+- How to make alerts clear: what happened, where, and what to check next
+- How roles work in a real app: viewers look, operators act
+- How to test the same flow in the API, the database and the browser
+- How to write simple words for people who use the tool every day
+
 ## Why this project exists
 
 The project turns hands-on manufacturing and equipment-data experience into current, inspectable software evidence:
@@ -51,7 +68,7 @@ infra/                 local infrastructure
 
 ## Current milestone
 
-Production proof v0.4:
+Live operator view v0.5 (on top of production proof v0.4):
 
 - deterministic synthetic sensor scenarios
 - SPC control limits and Cp/Cpk
@@ -65,6 +82,9 @@ Production proof v0.4:
 - correlation IDs, `/health/live`, `/health/ready` and Prometheus `/metrics`
 - Docker Compose stack, GHCR image publishing and a Render blueprint
 - unit, API, PostgreSQL integration, browser and load-smoke tests in CI
+- live updates: new demo points every few seconds, or quiet refresh from the API, with a Live/Paused switch
+- alert detail view: what happened, nearby measurements, other alerts for the same tool
+- chart tools: Last 30 / Last 60 / All points, hover and keyboard tooltips, alert markers on the chart
 
 See [docs/deployment.md](docs/deployment.md) for run/deploy options,
 [docs/case-study.md](docs/case-study.md) for the portfolio case study,

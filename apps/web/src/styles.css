@@ -300,3 +300,93 @@ footer {
 }
 
 .dashboard > *, .main-panel > *, .toolbar > * { min-width: 0; }
+
+/* Live updates */
+.live-control { display: flex; align-items: center; gap: 10px; }
+.live-toggle { gap: 8px; min-width: 104px; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
+.live-toggle.on { border-color: #c4e0cd; background: var(--ok-soft); color: #1c5c34; }
+.live-toggle.on .live-dot { background: var(--ok); animation: live-pulse 1.8s ease-in-out infinite; }
+@keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.updated-text { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+/* Chart tools */
+.chart-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 8px;
+}
+.range-grid {
+  display: inline-flex; padding: 3px; gap: 2px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+}
+.range-btn {
+  min-height: 34px; padding: 6px 12px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); font-weight: 600; font-size: 13.5px;
+  transition: background 150ms var(--ease), color 150ms var(--ease);
+}
+.range-btn:hover { color: var(--text); }
+.range-btn.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 4px rgba(28, 29, 31, 0.1); }
+.chart-summary { color: var(--muted); font-size: 13px; }
+.chart-wrap { position: relative; }
+.legend-marker {
+  display: inline-block; width: 10px; height: 10px; flex: none;
+  background: var(--bad); transform: rotate(45deg); border-radius: 2px;
+}
+.alert-marker { fill: var(--bad); stroke: var(--panel); stroke-width: 1.5; cursor: pointer; }
+.severity-marker-warning { fill: #d9930d; }
+.severity-marker-info { fill: var(--accent); }
+.measurement-point { cursor: pointer; }
+.measurement-point:focus-visible { outline: none; stroke: var(--focus); stroke-width: 3; }
+.chart-tooltip {
+  position: absolute; transform: translate(-50%, -100%); z-index: 3;
+  display: grid; gap: 1px; padding: 8px 10px; pointer-events: none;
+  background: var(--ink); color: #fff; border-radius: 8px; font-size: 13px;
+  box-shadow: 0 6px 18px rgba(28, 29, 31, 0.18); white-space: nowrap;
+}
+.chart-tooltip span { color: #d8dade; }
+.chart-tooltip .tooltip-warn { color: #ffb4a8; font-weight: 600; }
+
+/* Alert rows + detail dialog */
+.alert-row { cursor: pointer; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 40; overflow-y: auto;
+  display: grid; place-items: start center; padding: 32px 16px;
+  background: rgba(28, 29, 31, 0.42);
+}
+.alert-dialog {
+  width: min(640px, 100%); background: var(--panel);
+  border: 1px solid var(--border); border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(28, 29, 31, 0.22); padding: 24px;
+}
+.dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.dialog-sub { margin-top: 4px; color: var(--muted); font-size: 13.5px; }
+.dialog-message { margin-top: 16px; font-size: 16px; line-height: 1.55; }
+.dialog-grid { margin-top: 20px; }
+.dialog-h3 { margin: 24px 0 4px; font-size: 16px; font-weight: 650; }
+.nearby-list { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+.nearby-list li {
+  display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline;
+  padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px;
+}
+.nearby-list li span:first-child { color: var(--muted); min-width: 52px; }
+.outside-word { color: var(--bad); font-weight: 600; font-size: 13px; }
+.other-alerts { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.other-alert-btn {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%;
+  min-height: 44px; padding: 8px 12px; text-align: left;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--panel);
+  color: var(--text); font-size: 14px; transition: background 150ms var(--ease);
+}
+.other-alert-btn:hover { background: var(--bg); }
+.dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+
+@media (max-width: 760px) {
+  .live-control { width: 100%; }
+  .live-toggle { min-height: 40px; }
+  .range-btn { min-height: 40px; }
+  .dialog-backdrop { padding: 12px; }
+  .alert-dialog { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-toggle.on .live-dot { animation: none; }
+}

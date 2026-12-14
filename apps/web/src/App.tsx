@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SpcChart } from './components/SpcChart';
 import {
   acknowledgeAlert,
@@ -21,6 +21,7 @@ import type {
   AuthUser,
   DashboardFilters,
   DashboardResult,
+  Measurement,
   ProcessAlert,
   Scenario,
 } from './lib/types';
@@ -78,6 +79,41 @@ function formatAuditTime(timestamp: string): string {
   return Number.isNaN(parsed.getTime()) ? timestamp : parsed.toLocaleString();
 }
 
+function formatClock(timestamp: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(timestamp));
+}
+
+function berlinMinutes(timestamp: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'Europe/Berlin',
+  }).formatToParts(new Date(timestamp));
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
+  return hour * 60 + minute;
+}
+
+function alertMinutes(detectedAt: string): number | null {
+  const match = /(\d{1,2}):(\d{2})/.exec(detectedAt);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+const LIVE_POINT_CAP = 240;
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [filters, setFilters] = useState<DashboardFilters>({
     equipmentId: 'all',
@@ -111,6 +147,16 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authVersion, setAuthVersion] = useState(0);
+  const [live, setLive] = useState<boolean>(() => !prefersReducedMotion());
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(() => Date.now());
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const [liveMeasurements, setLiveMeasurements] = useState<Measurement[]>([]);
+  const [liveAlerts, setLiveAlerts] = useState<ProcessAlert[]>([]);
+  const [liveStatus, setLiveStatus] = useState<Record<string, string>>({});
+  const [detailAlertId, setDetailAlertId] = useState<string | null>(null);
+  const tickCountRef = useRef(0);
+  const detailTriggerRef = useRef<HTMLElement | null>(null);
+  const detailCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const signedInViaApi = authUser !== null && !authUser.demo && hasToken;
   const canAcknowledge = authUser === null || authUser.role !== 'Viewer';
@@ -121,6 +167,11 @@ export default function App() {
     fetchDashboard(filters).then((nextResult) => {
       if (cancelled) return;
       setResult(nextResult);
+      setLiveMeasurements([]);
+      setLiveAlerts([]);
+      setLiveStatus({});
+      tickCountRef.current = 0;
+      setLastUpdatedAt(Date.now());
       setLoading(false);
       if (nextResult.unauthorized && getAccessToken() !== null) {
         clearAccessToken();
@@ -172,7 +223,22 @@ export default function App() {
   }, [result.data.equipment]);
 
   const data = useMemo(() => {
-    const alerts = result.data.alerts.map((alert) => {
+    const isDemo = result.source === 'demo-fallback';
+    const measurements = isDemo
+      ? [...result.data.measurements, ...liveMeasurements].slice(-LIVE_POINT_CAP)
+      : result.data.measurements;
+    const equipment = isDemo
+      ? result.data.equipment.map((item) =>
+          liveStatus[item.id]
+            ? {
+                ...item,
+                lastSeen: 'just now',
+                status: liveStatus[item.id] as typeof item.status,
+              }
+            : item,
+        )
+      : result.data.equipment;
+    const alerts = [...(isDemo ? liveAlerts : []), ...result.data.alerts].map((alert) => {
       const local = localAcks[alert.id];
       if (!local || alert.acknowledged) return alert;
       return {
@@ -188,8 +254,126 @@ export default function App() {
       seen.add(event.id);
       return true;
     });
-    return { ...result.data, alerts, auditEvents };
-  }, [result.data, localAcks, localAuditEvents]);
+    return { ...result.data, equipment, measurements, alerts, auditEvents };
+  }, [result.data, result.source, localAcks, localAuditEvents, liveMeasurements, liveAlerts, liveStatus]);
+
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+
+  // "Updated Xs ago" clock.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Demo mode: add one new demo point every few seconds while live.
+  useEffect(() => {
+    if (!live || result.source !== 'demo-fallback') return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      const current = dataRef.current;
+      if (current.equipment.length === 0) return;
+      tickCountRef.current += 1;
+      const tick = tickCountRef.current;
+      const scenario = filtersRef.current.scenario;
+      const target =
+        filtersRef.current.equipmentId !== 'all'
+          ? (current.equipment.find((item) => item.id === filtersRef.current.equipmentId) ??
+            current.equipment[0])
+          : current.equipment[(tick - 1) % current.equipment.length];
+      const ownPoints = current.measurements.filter((m) => m.equipmentId === target.id);
+      const lastOwn = [...ownPoints].reverse().find((m) => m.value !== null);
+      const lastAny = current.measurements[current.measurements.length - 1];
+      const baseTime = lastAny ? new Date(lastAny.timestamp).getTime() : Date.now();
+      const timestamp = new Date(baseTime + 15 * 60_000).toISOString();
+      const { centerLine, upperControlLimit, lowerControlLimit } = current.controlLimits;
+      const offset = lastOwn?.value !== undefined && lastOwn?.value !== null
+        ? Math.max(-1.2, Math.min(1.2, lastOwn.value - centerLine))
+        : 0;
+      // Small deterministic wiggle so the demo is repeatable.
+      const wiggle = Math.sin(tick * 1.7) * 0.35 + Math.cos(tick * 0.9) * 0.2;
+      let value: number | null;
+      if (scenario === 'missing-data' && tick % 4 === 0) {
+        value = null;
+      } else if (scenario === 'drift') {
+        value = Number(((lastOwn?.value ?? centerLine + offset) + 0.14 + wiggle * 0.3).toFixed(2));
+      } else if (scenario === 'spike' && tick % 6 === 0) {
+        value = Number((upperControlLimit + 0.9 + Math.abs(wiggle)).toFixed(2));
+      } else {
+        value = Number((centerLine + offset * 0.6 + wiggle).toFixed(2));
+      }
+      const point: Measurement = {
+        timestamp,
+        value,
+        lotId: target.lotId,
+        equipmentId: target.id,
+      };
+      setLiveMeasurements((points) => [...points, point].slice(-LIVE_POINT_CAP));
+      const outside =
+        value !== null && (value > upperControlLimit || value < lowerControlLimit);
+      setLiveStatus((status) => ({
+        ...status,
+        [target.id]: outside ? 'alarm' : target.status === 'alarm' ? 'warning' : target.status,
+      }));
+      if (outside) {
+        setLiveAlerts((alerts) => {
+          const recentForTool = alerts.some(
+            (alert) => alert.equipmentId === target.id && !alert.acknowledged,
+          );
+          if (recentForTool) return alerts;
+          return [
+            {
+              id: `AL-LIVE-${tick}`,
+              severity: 'critical' as const,
+              equipmentId: target.id,
+              lotId: target.lotId,
+              rule: 'Safe limit',
+              message:
+                value !== null && value > upperControlLimit
+                  ? 'A new measurement went above the safe limit.'
+                  : 'A new measurement went below the safe limit.',
+              detectedAt: `${formatClock(timestamp)} CET`,
+              acknowledged: false,
+            },
+            ...alerts,
+          ].slice(0, 20);
+        });
+      }
+      setLastUpdatedAt(Date.now());
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [live, result.source]);
+
+  // API mode: quietly refresh every few seconds while live.
+  useEffect(() => {
+    if (!live || result.source !== 'api') return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void fetchDashboard(filtersRef.current).then((nextResult) => {
+        if (cancelled) return;
+        if (nextResult.unauthorized) {
+          setLive(false);
+          if (getAccessToken() !== null) {
+            clearAccessToken();
+            setHasToken(false);
+            setAuthUser((current) => (current?.demo ? current : null));
+            setShowLogin(true);
+            setAuthNotice('Your session has expired. Please sign in again.');
+          }
+          return;
+        }
+        setResult(nextResult);
+        setLastUpdatedAt(Date.now());
+      });
+    }, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [live, result.source]);
 
   const summary = useMemo(() => {
     const activeAlerts = data.alerts.filter((alert) => !alert.acknowledged).length;
@@ -411,6 +595,72 @@ export default function App() {
   const selectedLot =
     filters.lotId === 'all' ? null : (data.lots.find((lot) => lot.id === filters.lotId) ?? null);
 
+  const detailAlert = detailAlertId
+    ? (data.alerts.find((alert) => alert.id === detailAlertId) ?? null)
+    : null;
+
+  const openAlertDetail = (alert: ProcessAlert, trigger?: HTMLElement | null) => {
+    detailTriggerRef.current = trigger ?? null;
+    setDetailAlertId(alert.id);
+  };
+
+  const closeAlertDetail = () => {
+    setDetailAlertId(null);
+    const trigger = detailTriggerRef.current;
+    detailTriggerRef.current = null;
+    if (trigger && document.contains(trigger)) trigger.focus();
+  };
+
+  useEffect(() => {
+    if (!detailAlertId) return;
+    detailCloseRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAlertDetail();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailAlertId]);
+
+  const detailNearby = useMemo(() => {
+    if (!detailAlert) return [];
+    const own = data.measurements.filter((m) => m.equipmentId === detailAlert.equipmentId);
+    if (own.length === 0) return [];
+    const target = alertMinutes(detailAlert.detectedAt);
+    if (target === null) return own.slice(-8);
+    let best = 0;
+    let bestDiff = Number.POSITIVE_INFINITY;
+    own.forEach((measurement, index) => {
+      const diff = Math.abs(berlinMinutes(measurement.timestamp) - target);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = index;
+      }
+    });
+    return own.slice(Math.max(0, best - 4), best + 5);
+  }, [detailAlert, data.measurements]);
+
+  const detailOtherAlerts = detailAlert
+    ? data.alerts.filter(
+        (alert) => alert.equipmentId === detailAlert.equipmentId && alert.id !== detailAlert.id,
+      )
+    : [];
+
+  const startAck = (alert: ProcessAlert) => {
+    setAckTarget(alert);
+    setAckError(null);
+    setAckNotice(null);
+    if (authUser && !signedInViaApi) setAckActor(authUser.username);
+  };
+
+  const updatedSeconds = Math.max(0, Math.round((nowTick - lastUpdatedAt) / 1000));
+  const updatedText =
+    updatedSeconds < 2
+      ? 'Updated just now'
+      : updatedSeconds < 60
+        ? `Updated ${updatedSeconds}s ago`
+        : `Updated ${Math.round(updatedSeconds / 60)} min ago`;
+
   const exportButtons: Array<{ format: ExportFormat; label: string }> = [
     { format: 'csv', label: 'Download CSV' },
     { format: 'json', label: 'Download JSON' },
@@ -630,6 +880,19 @@ export default function App() {
               ))}
             </div>
           </fieldset>
+          <div className="live-control">
+            <button
+              type="button"
+              className={live ? 'btn live-toggle on' : 'btn live-toggle'}
+              aria-pressed={live}
+              aria-label="Live updates"
+              onClick={() => setLive((current) => !current)}
+            >
+              <span className="live-dot" aria-hidden="true" />
+              {live ? 'Live' : 'Paused'}
+            </button>
+            <span className="updated-text">{live ? updatedText : 'Updates paused'}</span>
+          </div>
           <div className="export-actions">
             {exportButtons.map(({ format, label }) => (
               <button
@@ -698,7 +961,7 @@ export default function App() {
         )}
 
         <section className="main-panel" aria-label="Chart and tool status">
-          <SpcChart data={data} />
+          <SpcChart data={data} onAlertSelect={(alert) => openAlertDetail(alert)} />
           <aside className="equipment-list" aria-labelledby="equipment-title">
             <div className="equipment-list-head">
               <h2 id="equipment-title">Tool status</h2>
@@ -831,7 +1094,11 @@ export default function App() {
                 </thead>
                 <tbody>
                   {data.alerts.map((alert) => (
-                    <tr key={alert.id}>
+                    <tr
+                      key={alert.id}
+                      className="alert-row"
+                      onClick={(event) => openAlertDetail(alert, event.currentTarget)}
+                    >
                       <td><span className={`severity severity-${alert.severity}`}>{alert.severity}</span></td>
                       <td><strong>{alert.equipmentId}</strong></td>
                       <td>{alert.lotId}</td>
@@ -854,29 +1121,36 @@ export default function App() {
                         )}
                       </td>
                       <td>
-                        {!alert.acknowledged && (
-                          <>
+                        <div className="row-actions">
+                          <button
+                            type="button"
+                            className="btn small"
+                            aria-label={`Details for alert ${alert.rule} on ${alert.equipmentId}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openAlertDetail(alert, event.currentTarget);
+                            }}
+                          >
+                            Details
+                          </button>
+                          {!alert.acknowledged && (
                             <button
                               type="button"
                               className="btn small"
                               disabled={!canAcknowledge}
                               title={canAcknowledge ? undefined : 'Operators only'}
                               aria-label={`Mark alert ${alert.rule} on ${alert.equipmentId} as seen`}
-                              onClick={() => {
-                                setAckTarget(alert);
-                                setAckError(null);
-                                setAckNotice(null);
-                                if (authUser && !signedInViaApi) {
-                                  setAckActor(authUser.username);
-                                }
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                startAck(alert);
                               }}
                             >
                               Mark as seen
                             </button>
-                            {!canAcknowledge && (
-                              <span className="ack-meta">Operators only</span>
-                            )}
-                          </>
+                          )}
+                        </div>
+                        {!alert.acknowledged && !canAcknowledge && (
+                          <span className="ack-meta">Operators only</span>
                         )}
                       </td>
                     </tr>
@@ -916,6 +1190,157 @@ export default function App() {
           )}
         </section>
       </main>
+
+      {detailAlert && (
+        <div
+          className="dialog-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeAlertDetail();
+          }}
+        >
+          <section
+            className="alert-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="alert-detail-title"
+          >
+            <div className="dialog-head">
+              <div>
+                <h2 id="alert-detail-title">Alert details</h2>
+                <p className="dialog-sub">
+                  {detailAlert.equipmentId} · {detailAlert.lotId} · {detailAlert.detectedAt}
+                </p>
+              </div>
+              <button
+                type="button"
+                ref={detailCloseRef}
+                className="btn small"
+                onClick={closeAlertDetail}
+              >
+                Close
+              </button>
+            </div>
+
+            <p className="dialog-message">{detailAlert.message}</p>
+
+            <dl className="detail-grid dialog-grid">
+              <div>
+                <dt>Tool</dt>
+                <dd>{detailAlert.equipmentId}</dd>
+              </div>
+              <div>
+                <dt>Lot</dt>
+                <dd>{detailAlert.lotId}</dd>
+              </div>
+              <div>
+                <dt>Rule</dt>
+                <dd>{detailAlert.rule}</dd>
+              </div>
+              <div>
+                <dt>Severity</dt>
+                <dd>
+                  <span className={`severity severity-${detailAlert.severity}`}>
+                    {detailAlert.severity}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>{detailAlert.detectedAt}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>{detailAlert.acknowledged ? 'Seen' : 'Open'}</dd>
+              </div>
+              {detailAlert.acknowledged && detailAlert.acknowledgedBy && (
+                <div>
+                  <dt>Marked seen by</dt>
+                  <dd>{detailAlert.acknowledgedBy}</dd>
+                </div>
+              )}
+              {detailAlert.acknowledgementComment && (
+                <div>
+                  <dt>Note</dt>
+                  <dd>{detailAlert.acknowledgementComment}</dd>
+                </div>
+              )}
+            </dl>
+
+            <h3 className="dialog-h3">Measurements near this alert</h3>
+            <p className="dialog-sub">
+              Safe range {data.controlLimits.lowerControlLimit.toFixed(1)}–
+              {data.controlLimits.upperControlLimit.toFixed(1)} {data.controlLimits.unit}
+            </p>
+            {detailNearby.length === 0 ? (
+              <p className="empty-state">No measurements for this tool are shown.</p>
+            ) : (
+              <ul className="nearby-list">
+                {detailNearby.map((measurement, index) => {
+                  const outside =
+                    measurement.value !== null &&
+                    (measurement.value > data.controlLimits.upperControlLimit ||
+                      measurement.value < data.controlLimits.lowerControlLimit);
+                  return (
+                    <li key={`${measurement.timestamp}-${index}`}>
+                      <span>{formatClock(measurement.timestamp)}</span>
+                      <strong>
+                        {measurement.value === null
+                          ? 'Missing'
+                          : `${measurement.value.toFixed(2)} ${data.controlLimits.unit}`}
+                      </strong>
+                      {outside && <span className="outside-word">Outside safe range</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {detailOtherAlerts.length > 0 && (
+              <>
+                <h3 className="dialog-h3">Other alerts for {detailAlert.equipmentId}</h3>
+                <ul className="other-alerts">
+                  {detailOtherAlerts.map((alert) => (
+                    <li key={alert.id}>
+                      <button
+                        type="button"
+                        className="other-alert-btn"
+                        onClick={(event) => openAlertDetail(alert, event.currentTarget)}
+                      >
+                        <span className={`severity severity-${alert.severity}`}>
+                          {alert.severity}
+                        </span>
+                        <span>
+                          {alert.rule} · {alert.detectedAt} ·{' '}
+                          {alert.acknowledged ? 'Seen' : 'Open'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {!detailAlert.acknowledged && (
+              <div className="dialog-actions">
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!canAcknowledge}
+                  title={canAcknowledge ? undefined : 'Operators only'}
+                  onClick={() => {
+                    const alert = detailAlert;
+                    closeAlertDetail();
+                    startAck(alert);
+                  }}
+                >
+                  Mark as seen
+                </button>
+                {!canAcknowledge && <span className="ack-meta">Operators only</span>}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <footer>
         <strong>ProcessLens</strong>

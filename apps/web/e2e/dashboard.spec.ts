@@ -1,10 +1,20 @@
 import { expect, test } from '@playwright/test';
 
+async function pauseLive(page: import('@playwright/test').Page) {
+  const toggle = page.getByRole('button', { name: 'Live updates' });
+  if ((await toggle.getAttribute('aria-pressed')) === 'true') {
+    await toggle.click();
+  }
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/dashboard**', async (route) => {
     await route.abort('failed');
   });
   await page.goto('/');
+  // Keep counts steady for the existing tests; live behaviour has its own tests.
+  await pauseLive(page);
 });
 
 test('dashboard loads with synthetic-data labelling and demo fallback', async ({ page }) => {
@@ -16,7 +26,7 @@ test('dashboard loads with synthetic-data labelling and demo fallback', async ({
   await expect(page.getByText('All data here is made up')).toBeVisible();
   await expect(page.getByText('Demo mode')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tool status' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /Measurement SPC trend chart/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: /Measurement SPC trend chart/ })).toBeVisible();
   await expect(page.getByText('Yield', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Show DEP-05/ })).toBeVisible();
 });
@@ -32,7 +42,7 @@ test('equipment and lot filters update the dashboard', async ({ page }) => {
   await page.getByRole('combobox', { name: /^Equipment/ }).selectOption('all');
   await page.getByRole('combobox', { name: /^Lot/ }).selectOption('LOT-2403');
   await expect(page.getByRole('button', { name: /Show DEP-05/ })).toBeVisible();
-  await expect(page.getByText('Quality dropped below')).toBeVisible();
+  await expect(page.getByText('Quality dropped below').first()).toBeVisible();
 });
 
 test('simulation scenario exposes an SPC alert', async ({ page }) => {
@@ -40,8 +50,8 @@ test('simulation scenario exposes an SPC alert', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: /Spike/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { name: 'Alerts to review' })).toBeVisible();
-  await expect(page.getByText('Western Electric Rule 1')).toBeVisible();
-  await expect(page.getByText('A measurement went above the safe limit.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Western Electric Rule 1', exact: true })).toBeVisible();
+  await expect(page.getByText('A measurement went above the safe limit.').first()).toBeVisible();
   await expect(page.getByText('critical', { exact: true }).first()).toBeVisible();
 });
 
@@ -50,7 +60,7 @@ test('missing-data scenario reports completeness and data-gap alert', async ({ p
 
   await expect(page.getByText('Data complete').first()).toBeVisible();
   await expect(page.getByText('79%')).toBeVisible();
-  await expect(page.getByText('Five measurements are missing')).toBeVisible();
+  await expect(page.getByText('Five measurements are missing').first()).toBeVisible();
 });
 
 test('recipe and shift filters update the dashboard', async ({ page }) => {
@@ -230,4 +240,127 @@ test('API login stores token, sends it to the dashboard, and locks the ack actor
   const actorInput = page.getByLabel(/Your name/);
   await expect(actorInput).toHaveValue('operator1');
   await expect(actorInput).toBeDisabled();
+});
+
+
+test('live updates add new demo points and can be paused', async ({ page }) => {
+  const toggle = page.getByRole('button', { name: 'Live updates' });
+  await expect(toggle).toHaveText(/Paused/);
+  const summary = page.locator('.chart-summary');
+  const before = await summary.textContent();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveText(/Live/);
+  await expect(page.getByText(/Updated (just now|\d+s ago)/)).toBeVisible();
+
+  // A new point arrives within a few seconds and the summary changes.
+  await expect
+    .poll(async () => summary.textContent(), { timeout: 10_000 })
+    .not.toBe(before);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('Updates paused')).toBeVisible();
+});
+
+test('alert detail view opens, shows nearby values and closes with Escape', async ({ page }) => {
+  const details = page.getByRole('button', {
+    name: 'Details for alert Cpk threshold on DEP-05',
+  });
+  await details.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Alert details' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Quality dropped below the review limit.')).toBeVisible();
+  await expect(dialog.getByText('Measurements near this alert')).toBeVisible();
+  await expect(dialog.getByText(/Safe range 98\.0–102\.0 nm/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Mark as seen' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(details).toBeFocused();
+});
+
+test('alert detail can mark the alert as seen', async ({ page }) => {
+  await page
+    .getByRole('button', { name: 'Details for alert Cpk threshold on DEP-05' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Alert details' })
+    .getByRole('button', { name: 'Mark as seen' })
+    .click();
+
+  await expect(page.getByText(/Demo only/)).toBeVisible();
+  await page.getByLabel(/Your name/).fill('Detail Operator');
+  await page.getByRole('button', { name: 'Mark as seen', exact: true }).click();
+  await expect(page.getByText('by Detail Operator')).toBeVisible();
+});
+
+test('chart tools: range buttons, tooltip and alert legend', async ({ page }) => {
+  await expect(page.getByText('Alert', { exact: true })).toBeVisible();
+  await expect(page.locator('.chart-summary')).toContainText('Showing 96 points');
+
+  await page.getByRole('button', { name: 'Last 30', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Last 30', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.chart-summary')).toContainText('Showing 30 points');
+
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(page.locator('.chart-summary')).toContainText('Showing 96 points');
+
+  // Keyboard: focus the last point, tooltip shows its value, arrows move.
+  const points = page.locator('.measurement-point');
+  await points.last().focus();
+  await expect(page.locator('.chart-tooltip')).toBeVisible();
+  await expect(page.locator('.chart-tooltip')).toContainText('nm');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.chart-tooltip')).toBeVisible();
+});
+
+test('page has share meta and favicon', async ({ page }) => {
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    '/og-image.png',
+  );
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    'content',
+    'summary_large_image',
+  );
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f7f7f4');
+});
+
+test('live mode quietly polls the API dashboard', async ({ page }) => {
+  let dashboardCalls = 0;
+  await page.unroute('**/api/dashboard**');
+  await page.route('**/api/dashboard**', async (route) => {
+    dashboardCalls += 1;
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        generatedAt: new Date().toISOString(),
+        synthetic: true,
+        equipment: [],
+        measurements: [],
+        alerts: [],
+        lots: [],
+        auditEvents: [],
+        controlLimits: {
+          centerLine: 100,
+          upperControlLimit: 102,
+          lowerControlLimit: 98,
+          unit: 'nm',
+          metric: 'Measurement',
+        },
+      }),
+    });
+  });
+  await page.reload();
+  await expect(page.getByText('Live data', { exact: true })).toBeVisible();
+  // Live is on by default after reload; a second call arrives by polling.
+  await expect.poll(() => dashboardCalls, { timeout: 12_000 }).toBeGreaterThan(1);
 });

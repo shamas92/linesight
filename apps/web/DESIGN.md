@@ -56,14 +56,22 @@ table scrolls horizontally; tap targets are at least 40px.
   row is the filter button, `aria-pressed` shows selection.
 - Chart: accent line, white points with accent stroke, red dashed control
   limits with UCL/LCL labels, dotted centre line, faint control band,
-  out-of-control points filled red. Accessible title/description and
-  per-point tooltips.
+  out-of-control points filled red. Range buttons (Last 30 / Last 60 / All),
+  hover/tap/keyboard tooltip on points (arrow keys move between points),
+  diamond alert markers that open the alert detail, and a plain summary line.
+- Live switch: Live/Paused toggle with a dot (soft green when live) and
+  "Updated Xs ago" text. Demo mode adds a point every few seconds; API mode
+  refreshes quietly. Paused by default when the user prefers reduced motion.
+- Alert detail: modal dialog from the alert row or its Details button; what
+  happened, nearby measurements, other alerts for the tool, Mark as seen.
+  Escape closes and focus returns to the button that opened it.
 - Notices: soft status background with matching ink; errors use
   `role="alert"`, status messages `role="status"`.
 - Focus: 3px accent outline, offset 2px, on every interactive element.
 - Motion: 150ms colour/background transitions with
-  `cubic-bezier(0.16, 1, 0.3, 1)`; nothing loops or autoplays;
-  `prefers-reduced-motion` disables transitions and smooth scroll.
+  `cubic-bezier(0.16, 1, 0.3, 1)`; the only loop is the soft live dot;
+  `prefers-reduced-motion` disables transitions, the dot pulse and smooth
+  scroll, and live updates start paused.
 
 ## Do / don't
 
