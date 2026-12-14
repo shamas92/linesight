@@ -30,7 +30,7 @@ public sealed class PostgreSqlPersistenceTests
     {
         await using var db = CreateDbContext();
         await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
         await ProcessLensSeedInitializer.InitializeAsync(
             db, new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero));
 
@@ -46,7 +46,7 @@ public sealed class PostgreSqlPersistenceTests
     {
         await using var db = CreateDbContext();
         await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
         await ProcessLensSeedInitializer.InitializeAsync(
             db, new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero));
 

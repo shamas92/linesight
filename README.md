@@ -32,7 +32,7 @@ ASP.NET Core API ---------> PostgreSQL
 React/TypeScript dashboard
 ```
 
-When `ConnectionStrings__ProcessLens` is configured, the API uses EF Core with PostgreSQL, seeds synthetic data on first start, and stores idempotent ingestion batches transactionally. Without a connection string it falls back to seeded in-memory data for local demos and tests. The initial EF migration still needs to be generated with the .NET SDK; the foundation startup currently uses `EnsureCreated` and says so in code.
+When `ConnectionStrings__ProcessLens` is configured, the API uses EF Core with PostgreSQL, applies the checked-in migrations on startup, seeds synthetic data on first start, and stores idempotent ingestion batches transactionally. Without a connection string it falls back to seeded in-memory data for local demos and tests.
 
 ## Repository layout
 

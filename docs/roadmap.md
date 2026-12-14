@@ -12,7 +12,7 @@
 
 ## Milestone 0.2 — Persistence and ingestion
 
-- PostgreSQL schema and EF Core persistence (initial migration generation still pending .NET SDK/CI)
+- PostgreSQL schema, EF Core persistence and checked-in initial migration
 - idempotent measurement ingestion
 - duplicate, late and out-of-order handling
 - seeded demo dataset

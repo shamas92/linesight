@@ -70,9 +70,7 @@ if (usePostgreSql)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ProcessLensDbContext>();
-    // Foundation deployment uses EnsureCreated until the first EF migration
-    // is generated and reviewed. Replace with Database.MigrateAsync() then.
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
     await ProcessLensSeedInitializer.InitializeAsync(db);
 }
 
