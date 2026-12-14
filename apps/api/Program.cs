@@ -10,6 +10,8 @@ using ProcessLens.Api.Data.Persistence;
 using ProcessLens.Api.Domain;
 using ProcessLens.Api.Ingestion;
 using ProcessLens.Api.Services;
+using ProcessLens.Api.Auth;
+using ProcessLens.Api.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +25,13 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Synthetic equipment-data and statistical process control API. " +
                       "All seeded and simulated data is synthetic."
+    });
+    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "JWT from POST /api/auth/login (required when Auth:Enabled is true)."
     });
 });
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -67,6 +76,16 @@ builder.Services.AddScoped<IMeasurementReferenceValidator,
     RepositoryMeasurementReferenceValidator>();
 builder.Services.AddScoped<IMeasurementIngestionService, MeasurementIngestionService>();
 
+var authOptions = builder.Configuration.GetSection("Auth").Get<AuthOptions>()
+    ?? new AuthOptions();
+authOptions.Validate();
+const string DummyPasswordHash =
+    "pbkdf2-sha256$210000$AAAAAAAAAAAAAAAAAAAAAA==$" +
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+builder.Services.AddSingleton(authOptions);
+builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddSingleton<ProcessLensMetrics>();
+
 var app = builder.Build();
 
 if (usePostgreSql)
@@ -78,6 +97,7 @@ if (usePostgreSql)
 }
 
 app.UseExceptionHandler();
+app.UseMiddleware<ObservabilityMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
@@ -85,6 +105,7 @@ app.UseSwaggerUI(options =>
     options.RoutePrefix = "swagger";
 });
 app.UseCors("LocalFrontend");
+app.UseMiddleware<AuthMiddleware>();
 
 app.MapGet("/health", () => Results.Ok(new HealthResponse(
         "Healthy",
@@ -94,6 +115,131 @@ app.MapGet("/health", () => Results.Ok(new HealthResponse(
     .WithName("GetHealth")
     .WithTags("System")
     .Produces<HealthResponse>(StatusCodes.Status200OK);
+
+app.MapGet("/health/live", () => Results.Ok(new HealthResponse(
+        "Alive",
+        "ProcessLens.Api",
+        "Synthetic",
+        DateTimeOffset.UtcNow)))
+    .WithName("GetHealthLive")
+    .WithTags("System")
+    .Produces<HealthResponse>(StatusCodes.Status200OK);
+
+app.MapGet("/health/ready", async (
+        IProcessLensRepository repository,
+        IServiceProvider services,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            var equipmentCount = repository.GetEquipment().Count;
+            var database = "not-configured";
+            if (usePostgreSql)
+            {
+                var db = services.GetRequiredService<ProcessLensDbContext>();
+                if (!await db.Database.CanConnectAsync(cancellationToken))
+                {
+                    return Results.Problem(
+                        title: "Not ready",
+                        detail: "PostgreSQL is configured but not reachable.",
+                        statusCode: StatusCodes.Status503ServiceUnavailable);
+                }
+                database = "connected";
+            }
+            return Results.Ok(new ReadinessResponse(
+                "Ready", equipmentCount, database, DateTimeOffset.UtcNow));
+        }
+        catch (Exception)
+        {
+            return Results.Problem(
+                title: "Not ready",
+                detail: "The repository is not reachable.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    })
+    .WithName("GetHealthReady")
+    .WithTags("System")
+    .Produces<ReadinessResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+app.MapGet("/metrics", (
+        ProcessLensMetrics metrics, IProcessLensRepository repository) =>
+    {
+        var openAlerts = repository.GetAlerts(
+            new AlertQuery(Acknowledged: false, Take: 500)).Count;
+        var measurements = repository.GetMeasurements(
+            new MeasurementQuery(Take: 500)).Count;
+        return Results.Text(
+            metrics.Render(openAlerts, measurements),
+            "text/plain; version=0.0.4; charset=utf-8");
+    })
+    .WithName("GetMetrics")
+    .WithTags("System")
+    .Produces(StatusCodes.Status200OK);
+
+app.MapPost("/api/auth/login", (
+        LoginRequest request, AuthOptions auth, JwtTokenService tokens) =>
+    {
+        if (!auth.Enabled)
+        {
+            // Uniform UI flow while auth is disabled: issue a demo token.
+            // Authorization is bypassed in this mode, so it is not a
+            // security boundary. Enable Auth and configure real users and a
+            // signing key for any shared deployment.
+            var demo = new AuthenticatedUser("demo-operator", ProcessLensRole.Operator);
+            var (demoToken, demoExpiry) = tokens.Issue(demo);
+            return Results.Ok(new LoginResponse(
+                demoToken, "Bearer", demoExpiry, demo.Username, demo.Role.ToString()));
+        }
+
+        var username = request.Username?.Trim() ?? string.Empty;
+        var user = auth.Users.FirstOrDefault(item =>
+            string.Equals(item.Username, username, StringComparison.OrdinalIgnoreCase));
+        var password = request.Password ?? string.Empty;
+        // Verify against a dummy hash for unknown users to avoid an obvious
+        // timing difference between "no such user" and "wrong password".
+        var verified = user is not null
+            ? PasswordHasher.Verify(password, user.PasswordHash)
+            : PasswordHasher.Verify(password, DummyPasswordHash);
+        if (user is null || !verified)
+        {
+            return Results.Problem(
+                title: "Invalid credentials",
+                detail: "Username or password is incorrect.",
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var authenticated = new AuthenticatedUser(user.Username, user.ParsedRole);
+        var (token, expiresAt) = tokens.Issue(authenticated);
+        return Results.Ok(new LoginResponse(
+            token, "Bearer", expiresAt, authenticated.Username,
+            authenticated.Role.ToString()));
+    })
+    .WithName("Login")
+    .WithTags("Auth")
+    .Accepts<LoginRequest>("application/json")
+    .Produces<LoginResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+app.MapGet("/api/auth/me", (HttpContext context, AuthOptions auth) =>
+    {
+        if (!auth.Enabled)
+        {
+            return Results.Ok(new AuthMeResponse(
+                false, "demo-operator", nameof(ProcessLensRole.Operator)));
+        }
+        var user = AuthMiddleware.CurrentUser(context);
+        return user is null
+            ? Results.Problem(
+                title: "Authentication required",
+                detail: "A valid Bearer token is required.",
+                statusCode: StatusCodes.Status401Unauthorized)
+            : Results.Ok(new AuthMeResponse(true, user.Username, user.Role.ToString()));
+    })
+    .WithName("GetCurrentUser")
+    .WithTags("Auth")
+    .Produces<AuthMeResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status401Unauthorized);
 
 app.MapGet("/api/equipment", (IProcessLensRepository repository) =>
     {
@@ -297,9 +443,15 @@ app.MapGet("/api/audit-events", (
 app.MapPost("/api/alerts/{id:guid}/acknowledge", (
         Guid id,
         AcknowledgeAlertRequest request,
+        HttpContext context,
+        AuthOptions auth,
         IProcessLensRepository repository) =>
     {
-        var actor = request.Actor?.Trim();
+        // With auth enabled the actor is the token username; any body actor
+        // is ignored so acknowledgements cannot be attributed to someone else.
+        var actor = auth.Enabled
+            ? AuthMiddleware.CurrentUser(context)?.Username
+            : request.Actor?.Trim();
         var comment = string.IsNullOrWhiteSpace(request.Comment)
             ? null
             : request.Comment.Trim();

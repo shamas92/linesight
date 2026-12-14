@@ -56,6 +56,10 @@ Then visit `http://localhost:5080/swagger`.
 | Method | Route | Purpose |
 |---|---|---|
 | `GET` | `/health` | Service health and synthetic-data mode |
+| `GET` | `/health/live` / `/health/ready` | Liveness and readiness (repository/PostgreSQL) |
+| `GET` | `/metrics` | Prometheus text metrics |
+| `POST` | `/api/auth/login` | Log in and receive a Bearer JWT |
+| `GET` | `/api/auth/me` | Current user and whether auth is enabled |
 | `GET` | `/api/equipment` | List synthetic equipment with sensors and summary counts |
 | `GET` | `/api/equipment/{id}` | Get one equipment item |
 | `GET` | `/api/measurements` | Query measurements by equipment, sensor, lot, time range, and `take` |
@@ -136,3 +140,47 @@ tests/api/           xUnit unit and endpoint tests
 2. Deploy the synthetic demo with health, logs, metrics and traces.
 3. Add a load smoke test and architecture decision records.
 4. Add coverage reporting.
+
+
+## Authentication and roles
+
+Auth is disabled by default for the local synthetic demo. In that mode
+`POST /api/auth/login` issues a `demo-operator` (Operator) token and
+`GET /api/auth/me` returns `{ "authEnabled": false, ... }` so the UI flow is
+uniform; it is not a security boundary.
+
+For a shared deployment set:
+
+```json
+"Auth": {
+  "Enabled": true,
+  "SigningKey": "at-least-32-characters-from-a-secret-store",
+  "Users": [
+    { "Username": "viewer", "PasswordHash": "pbkdf2-sha256$210000$<saltBase64>$<hashBase64>", "Role": "Viewer" },
+    { "Username": "operator", "PasswordHash": "pbkdf2-sha256$210000$<saltBase64>$<hashBase64>", "Role": "Operator" },
+    { "Username": "admin", "PasswordHash": "pbkdf2-sha256$210000$<saltBase64>$<hashBase64>", "Role": "Admin" }
+  ]
+}
+```
+
+Environment-variable form: `Auth__Enabled=true`, `Auth__SigningKey=...`,
+`Auth__Users__0__Username=...`, `Auth__Users__0__PasswordHash=...`,
+`Auth__Users__0__Role=Operator`. Startup fails if auth is enabled without a
+signing key of at least 32 characters. Password hashes are
+PBKDF2-HMAC-SHA256 (`PasswordHasher.Hash` generates the stored format); never
+put plaintext passwords in configuration.
+
+Roles: Viewer can read (`GET /api/*`); Operator can also acknowledge alerts
+(the actor is taken from the token) and ingest measurement batches; Admin can
+also run simulations. `/health*`, `/metrics`, Swagger and login are public.
+401/403 responses are ProblemDetails JSON.
+
+## Observability
+
+Every response carries `X-Correlation-ID` (a sanitized client value is echoed,
+otherwise a GUID is generated) and each request is logged with method, path,
+status, duration and correlation ID. `GET /metrics` returns Prometheus text
+(`processlens_http_requests_total`, duration histogram,
+`processlens_alerts_open`, `processlens_measurements_total`,
+`processlens_uptime_seconds`); repository-derived gauges use the existing
+500-item query cap.

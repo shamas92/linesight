@@ -8,6 +8,23 @@ public sealed record HealthResponse(
     string DataMode,
     DateTimeOffset Timestamp);
 
+public sealed record LoginRequest(string? Username = null, string? Password = null);
+
+public sealed record LoginResponse(
+    string AccessToken,
+    string TokenType,
+    DateTimeOffset ExpiresAt,
+    string Username,
+    string Role);
+
+public sealed record AuthMeResponse(bool AuthEnabled, string Username, string Role);
+
+public sealed record ReadinessResponse(
+    string Status,
+    int EquipmentCount,
+    string Database,
+    DateTimeOffset Timestamp);
+
 public sealed record SensorResponse(
     Guid Id,
     Guid EquipmentId,
