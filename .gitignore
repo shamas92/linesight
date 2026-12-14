@@ -1,0 +1,29 @@
+# .NET
+bin/
+obj/
+TestResults/
+
+# Node
+node_modules/
+dist/
+playwright-report/
+test-results/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local data and secrets
+.env
+.env.*
+!.env.example
+*.sqlite
+*.db
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+**/node_modules/
+**/dist/
+**/playwright-report/
+**/test-results/
+.git/
+apps/api/bin/
+apps/api/obj/
