@@ -10,13 +10,15 @@ test.beforeEach(async ({ page }) => {
 test('dashboard loads with synthetic-data labelling and demo fallback', async ({ page }) => {
   await expect(page).toHaveTitle(/ProcessLens/);
   await expect(
-    page.getByRole('heading', { name: 'See process drift before it becomes scrap.' }),
+    page.getByRole('heading', { name: 'Know which tool needs attention.' }),
   ).toBeVisible();
   await expect(page.getByText('Synthetic data', { exact: true })).toBeVisible();
   await expect(page.getByText('Synthetic simulation')).toBeVisible();
   await expect(page.getByText('Demo fallback')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Equipment status' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Critical dimension SPC trend chart/ })).toBeVisible();
+  await expect(page.getByText('Average yield')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Filter dashboard to DEP-05/ })).toBeVisible();
 });
 
 test('equipment and lot filters update the dashboard', async ({ page }) => {

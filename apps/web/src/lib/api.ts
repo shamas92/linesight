@@ -187,7 +187,7 @@ export async function fetchDashboard(filters: DashboardFilters): Promise<Dashboa
     return {
       data: createDemoDashboard(filters),
       source: 'demo-fallback',
-      warning: `${reason}. Showing built-in synthetic demo data.`,
+      warning: `${reason === 'Failed to fetch' ? 'Live API unavailable' : reason}. Showing built-in synthetic demo data.`,
       unauthorized: isUnauthorized(error),
     };
   } finally {

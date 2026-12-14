@@ -422,10 +422,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#main-content" aria-label="ProcessLens dashboard home">
           <span className="brand-mark" aria-hidden="true">PL</span>
-          <span>
-            <strong>ProcessLens</strong>
-            <small>Equipment data · SPC · Testability</small>
-          </span>
+          <strong>ProcessLens</strong>
         </a>
         <div className="header-status">
           <span className="synthetic-badge">Synthetic data</span>
@@ -481,7 +478,6 @@ export default function App() {
         {showLogin && !authUser && (
           <section className="panel-card auth-card" aria-labelledby="login-title">
             <div>
-              <p className="eyebrow">Operator sign-in</p>
               <h2 id="login-title">Sign in to ProcessLens</h2>
               <p>
                 Viewer accounts can inspect synthetic data. Acknowledging alerts requires the
@@ -543,31 +539,28 @@ export default function App() {
           </section>
         )}
 
-        <section className="hero" aria-labelledby="dashboard-title">
+        <section className="title-row" aria-labelledby="dashboard-title">
           <div>
-            <p className="eyebrow">Industrial process observability</p>
-            <h1 id="dashboard-title">See process drift before it becomes scrap.</h1>
-            <p className="hero-copy">
-              A synthetic equipment-data workspace for SPC rules, alert triage, reproducible
-              simulations, and automated testing. No real fab, plant, lot, or operator data is used.
+            <h1 id="dashboard-title">Know which tool needs attention.</h1>
+            <p className="lede">
+              Synthetic simulation data for SPC rules, alert triage and reproducible testing.
+              No real fab, plant, lot or operator data is used.
             </p>
-          </div>
-          <div className="hero-panel" aria-label="Current data source">
-            <span>Data classification</span>
-            <strong>Synthetic simulation</strong>
-            <small aria-live="polite">
+            <p className="source-note" aria-live="polite">
               {loading
                 ? 'Refreshing dashboard…'
                 : result.warning ?? 'Connected to the ProcessLens API.'}
-            </small>
+            </p>
           </div>
+          <dl className="summary-stats" aria-label="Process summary">
+            <div><dt>Average yield</dt><dd>{summary.averageYield.toFixed(1)}%</dd></div>
+            <div><dt>Active alerts</dt><dd>{summary.activeAlerts}</dd></div>
+            <div><dt>Data completeness</dt><dd>{summary.completeness.toFixed(0)}%</dd></div>
+            <div><dt>Equipment in view</dt><dd>{data.equipment.length}</dd></div>
+          </dl>
         </section>
 
-        <section className="controls" aria-labelledby="controls-title">
-          <div>
-            <p className="eyebrow">Explore</p>
-            <h2 id="controls-title">Filters and simulation</h2>
-          </div>
+        <section className="toolbar" aria-label="Filters, simulation scenario and exports">
           <div className="filter-grid">
             <label>
               Equipment
@@ -634,23 +627,11 @@ export default function App() {
                   aria-pressed={filters.scenario === scenario.value}
                   onClick={() => updateFilter('scenario', scenario.value)}
                 >
-                  <strong>{scenario.label}</strong>
-                  <small>{scenario.description}</small>
+                  {scenario.label}
                 </button>
               ))}
             </div>
           </fieldset>
-        </section>
-
-        <section className="export-toolbar" aria-labelledby="export-title">
-          <div>
-            <h2 id="export-title">Export measurements</h2>
-            <p>
-              {result.source === 'api'
-                ? 'Downloads the latest 500 synthetic measurements from the API (unfiltered).'
-                : 'In demo mode, exports the synthetic measurements currently in view.'}
-            </p>
-          </div>
           <div className="export-actions">
             {exportButtons.map(({ format, label }) => (
               <button
@@ -670,34 +651,10 @@ export default function App() {
           </div>
         </section>
 
-        <section className="kpi-grid" aria-label="Process summary">
-          <article>
-            <span>Equipment in view</span>
-            <strong>{data.equipment.length}</strong>
-            <small>Synthetic tools reporting</small>
-          </article>
-          <article>
-            <span>Average yield</span>
-            <strong>{summary.averageYield.toFixed(1)}%</strong>
-            <small>Across selected equipment</small>
-          </article>
-          <article>
-            <span>Active alerts</span>
-            <strong>{summary.activeAlerts}</strong>
-            <small>Unacknowledged SPC events</small>
-          </article>
-          <article>
-            <span>Data completeness</span>
-            <strong>{summary.completeness.toFixed(0)}%</strong>
-            <small>Expected measurements received</small>
-          </article>
-        </section>
-
         {(selectedEquipment || selectedLot) && (
           <section className="drilldown-grid" aria-label="Selection details">
             {selectedEquipment && (
               <article className="panel-card" aria-labelledby="equipment-detail-title">
-                <p className="eyebrow">Equipment drill-down</p>
                 <h2 id="equipment-detail-title">
                   {selectedEquipment.id} — {selectedEquipment.name}
                 </h2>
@@ -730,7 +687,6 @@ export default function App() {
             )}
             {selectedLot && (
               <article className="panel-card" aria-labelledby="lot-detail-title">
-                <p className="eyebrow">Lot drill-down</p>
                 <h2 id="lot-detail-title">{selectedLot.id}</h2>
                 <dl className="detail-grid">
                   <div><dt>Product</dt><dd>{selectedLot.product}</dd></div>
@@ -743,51 +699,43 @@ export default function App() {
           </section>
         )}
 
-        <section aria-labelledby="equipment-title">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Tool health</p>
+        <section className="main-panel" aria-label="Process chart and equipment status">
+          <SpcChart data={data} />
+          <aside className="equipment-list" aria-labelledby="equipment-title">
+            <div className="equipment-list-head">
               <h2 id="equipment-title">Equipment status</h2>
+              <p>Select a tool to focus the chart and alerts.</p>
             </div>
-            <p>Select a card to focus the chart and alerts.</p>
-          </div>
-          <div className="equipment-grid">
             {data.equipment.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className={`equipment-card status-${item.status}`}
+                className={`equipment-row status-${item.status}`}
                 onClick={() => updateFilter('equipmentId', item.id)}
                 aria-label={`Filter dashboard to ${item.id}, ${item.name}, status ${item.status}`}
+                aria-pressed={filters.equipmentId === item.id}
               >
-                <span className="equipment-card-top">
+                <span className="status-dot" aria-hidden="true" />
+                <span className="equipment-row-main">
                   <strong>{item.id}</strong>
-                  <span className="status-pill">{item.status}</span>
+                  <small>{item.name} · {item.recipe} · {item.shift} shift</small>
+                  <small>{item.lotId} · {item.throughputPerHour}/h · last event {item.lastSeen}</small>
                 </span>
-                <span className="equipment-name">{item.name}</span>
-                <span className="equipment-meta">
-                  {item.area} · {item.recipe} · {item.shift} shift
+                <span className="equipment-row-side">
+                  <span className="status-word">{item.status}</span>
+                  <small>{item.yieldPercent.toFixed(1)}% yield</small>
                 </span>
-                <span className="equipment-stats">
-                  <span><b>{item.lotId}</b><small>Current lot</small></span>
-                  <span><b>{item.throughputPerHour}/h</b><small>Throughput</small></span>
-                  <span><b>{item.yieldPercent.toFixed(1)}%</b><small>Yield</small></span>
-                </span>
-                <span className="last-seen">Last synthetic event {item.lastSeen}</span>
               </button>
             ))}
-          </div>
-          {data.equipment.length === 0 && (
-            <p className="empty-state">No synthetic equipment matches the selected filters.</p>
-          )}
+            {data.equipment.length === 0 && (
+              <p className="empty-state">No synthetic equipment matches the selected filters.</p>
+            )}
+          </aside>
         </section>
-
-        <SpcChart data={data} />
 
         <section className="alerts-card" aria-labelledby="alerts-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">SPC events</p>
               <h2 id="alerts-title">Alerts requiring review</h2>
             </div>
             <p>{data.alerts.length} synthetic alerts in view</p>
@@ -944,7 +892,6 @@ export default function App() {
         <section className="panel-card audit-card" aria-labelledby="audit-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Operator workflow</p>
               <h2 id="audit-title">Audit trail</h2>
             </div>
             <p>{data.auditEvents.length} synthetic audit events</p>

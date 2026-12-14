@@ -50,8 +50,10 @@ export function SpcChart({ data }: SpcChartProps) {
     <figure className="chart-card">
       <figcaption>
         <div>
-          <p className="eyebrow">Statistical process control</p>
           <h2>{metric} trend</h2>
+          <p className="chart-subtitle">
+            Center line {centerLine.toFixed(1)} {unit} · control limits {lowerControlLimit.toFixed(1)}–{upperControlLimit.toFixed(1)} {unit}
+          </p>
         </div>
         <div className="chart-legend" aria-label="Chart legend">
           <span><i className="legend-line measurement" /> Measurement</span>
