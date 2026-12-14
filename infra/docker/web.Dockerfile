@@ -19,7 +19,7 @@ COPY --from=build /src/dist /usr/share/nginx/html
 ENV LINESIGHT_DATA_MODE=Synthetic \
     LINESIGHT_SYNTHETIC_DATA=true \
     PORT=80 \
-    API_UPSTREAM=api:8080
+    API_UPSTREAM=http://api:8080
 
 LABEL org.opencontainers.image.title="LineSight Web" \
       org.opencontainers.image.description="Synthetic equipment-data and SPC dashboard; contains no real factory data" \
@@ -30,6 +30,6 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
   CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
 
 # Substitute PORT/API_UPSTREAM so the same image runs under Compose
-# (80, api:8080) and on hosts that assign a port (e.g. Render: $PORT,
-# API_UPSTREAM=<api-service-name>:<api-port>).
+# (80, http://api:8080) and on hosts that assign a port (e.g. Render: $PORT,
+# API_UPSTREAM=https://<api-service>.onrender.com).
 CMD ["sh", "-c", "envsubst '$PORT $API_UPSTREAM' < /etc/nginx/conf.d/default.conf > /tmp/default.conf && mv /tmp/default.conf /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]

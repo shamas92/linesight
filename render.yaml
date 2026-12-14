@@ -3,9 +3,9 @@
 # Before relying on this, confirm in the Render dashboard:
 # - Free-plan availability/limits for Docker web services and PostgreSQL
 #   (free databases expire; free web services sleep when idle).
-# - That the API service is reachable from the web service over Render's
-#   private network as "linesight-api" on port 10000. If the internal
-#   hostname differs, update API_UPSTREAM on the web service.
+# - The web service proxies /api to the API's public Render URL
+#   (https://linesight-api.onrender.com). If Render assigns a different
+#   subdomain, update API_UPSTREAM on the web service.
 # - The generated Auth__SigningKey value (Render generates it; never commit
 #   a real signing key).
 #
@@ -41,9 +41,8 @@ services:
         value: Synthetic
       - key: LINESIGHT_SYNTHETIC_DATA
         value: "true"
-      # Npgsql accepts the postgres:// URI Render provides here. If a future
-      # provider version rejects it, replace with a Host=/Port=/Database=/
-      # Username=/Password= string built from the database page values.
+      # Render provides a postgres:// URI here; the API converts it to an
+      # Npgsql key=value connection string at startup.
       - key: ConnectionStrings__LineSight
         fromDatabase:
           name: linesight-db
@@ -85,8 +84,7 @@ services:
       - key: LINESIGHT_SYNTHETIC_DATA
         value: "true"
       # nginx listens on $PORT (substituted at container start) and proxies
-      # /api to the API service over Render private networking. Confirm the
-      # internal hostname/port in the dashboard; the browser only ever calls
+      # /api to the API service public URL. The browser only ever calls
       # same-origin /api, so no build-time VITE_API_BASE_URL change is needed.
       - key: API_UPSTREAM
-        value: linesight-api:10000
+        value: https://linesight-api.onrender.com

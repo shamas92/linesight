@@ -69,7 +69,7 @@ services:
       LINESIGHT_DATA_MODE: Synthetic
       LINESIGHT_SYNTHETIC_DATA: "true"
       PORT: "80"
-      API_UPSTREAM: api:8080
+      API_UPSTREAM: http://api:8080
     labels:
       com.linesight.data-mode: synthetic
       com.linesight.component: web

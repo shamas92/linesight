@@ -54,7 +54,7 @@ builder.Services.AddCors(options =>
 });
 
 var lineSightConnectionString =
-    builder.Configuration.GetConnectionString("LineSight");
+    NormalizeConnectionString(builder.Configuration.GetConnectionString("LineSight"));
 var usePostgreSql = !string.IsNullOrWhiteSpace(lineSightConnectionString);
 
 if (usePostgreSql)
@@ -1006,4 +1006,26 @@ static IResult ValidationProblem(string field, string message)
 
 public partial class Program
 {
+}
+
+// Render (and similar hosts) provide PostgreSQL as a postgres:// URI, which
+// Npgsql cannot parse directly. Convert it to key=value form; pass through
+// anything that is already a key=value connection string.
+static string? NormalizeConnectionString(string? value)
+{
+    if (string.IsNullOrWhiteSpace(value) ||
+        !(value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+          value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)))
+    {
+        return value;
+    }
+
+    var uri = new Uri(value);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var username = Uri.UnescapeDataString(userInfo[0]);
+    var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "";
+    var database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
+    var port = uri.Port > 0 ? uri.Port : 5432;
+    return $"Host={uri.Host};Port={port};Database={database};" +
+           $"Username={username};Password={password};SSL Mode=Require;Trust Server Certificate=true";
 }

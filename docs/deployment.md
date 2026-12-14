@@ -25,7 +25,7 @@ Pushes to `main` and `v*` tags publish:
 
 Run them anywhere Docker runs, with PostgreSQL alongside and the environment
 variables below. The web image listens on `$PORT` (default 80) and proxies
-`/api` to `$API_UPSTREAM` (default `api:8080`).
+`/api` to `$API_UPSTREAM` (default `http://api:8080`).
 
 ## Option 3: Render blueprint
 
@@ -53,7 +53,7 @@ runs entirely on its built-in synthetic demo data, clearly labelled. Set
 | `Auth__SigningKey` | JWT signing secret; generate per deployment, never commit |
 | `Auth__Users__N__Username` / `__PasswordHash` / `__Role` | Config users; hash format `pbkdf2-sha256$iterations$saltB64$hashB64`; roles Viewer/Operator/Admin |
 | `PORT` | Web container listen port (default 80) |
-| `API_UPSTREAM` | Web nginx `/api` proxy target (default `api:8080`) |
+| `API_UPSTREAM` | Web nginx `/api` proxy target including scheme (default `http://api:8080`) |
 | `LINESIGHT_DATA_MODE` / `LINESIGHT_SYNTHETIC_DATA` | Synthetic-data labelling |
 
 ## Demo credentials (synthetic deployment only)
