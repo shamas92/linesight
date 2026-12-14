@@ -1,0 +1,92 @@
+# Render blueprint for the ProcessLens synthetic demo.
+#
+# Before relying on this, confirm in the Render dashboard:
+# - Free-plan availability/limits for Docker web services and PostgreSQL
+#   (free databases expire; free web services sleep when idle).
+# - That the API service is reachable from the web service over Render's
+#   private network as "processlens-api" on port 10000. If the internal
+#   hostname differs, update API_UPSTREAM on the web service.
+# - The generated Auth__SigningKey value (Render generates it; never commit
+#   a real signing key).
+#
+# Demo credentials below are published on purpose and protect synthetic data
+# only: viewer/viewer-demo, operator/operator-demo, admin/admin-demo.
+# The hashes are PBKDF2-HMAC-SHA256 (210000 iterations) of those passwords.
+# Never reuse this pattern or these passwords for real data.
+#
+# If the API is unreachable from the web service, the dashboard falls back
+# to its built-in synthetic demo dataset and labels itself "Demo fallback".
+
+databases:
+  - name: processlens-db
+    databaseName: processlens
+    user: processlens
+    plan: free
+
+services:
+  - type: web
+    name: processlens-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Render routes traffic to $PORT (10000 by default on web services).
+      - key: ASPNETCORE_URLS
+        value: http://+:10000
+      - key: PROCESSLENS_DATA_MODE
+        value: Synthetic
+      - key: PROCESSLENS_SYNTHETIC_DATA
+        value: "true"
+      # Npgsql accepts the postgres:// URI Render provides here. If a future
+      # provider version rejects it, replace with a Host=/Port=/Database=/
+      # Username=/Password= string built from the database page values.
+      - key: ConnectionStrings__ProcessLens
+        fromDatabase:
+          name: processlens-db
+          property: connectionString
+      - key: Auth__Enabled
+        value: "true"
+      - key: Auth__SigningKey
+        generateValue: true
+      # Synthetic demo users only (see header). Roles: Viewer/Operator/Admin.
+      - key: Auth__Users__0__Username
+        value: viewer
+      - key: Auth__Users__0__PasswordHash
+        value: pbkdf2-sha256$210000$oIhqqM/7J8Sd4ZcV6lYXsw==$fk4mU4b83iD/89qXrvxUV66jo8wvkEfhZARGOTSpg5E=
+      - key: Auth__Users__0__Role
+        value: Viewer
+      - key: Auth__Users__1__Username
+        value: operator
+      - key: Auth__Users__1__PasswordHash
+        value: pbkdf2-sha256$210000$XBw9LMhIzbX3sZmRAR0NXA==$K5GmzHh6IneXrZs80mJZXb3i2LJssyocgJqn2uKeNrA=
+      - key: Auth__Users__1__Role
+        value: Operator
+      - key: Auth__Users__2__Username
+        value: admin
+      - key: Auth__Users__2__PasswordHash
+        value: pbkdf2-sha256$210000$kLtltHTv+yckSWh1cQaSGw==$k95zzet64+Wv3UDuPJEDa5DA4C6KLuqJ75PJge1JlR4=
+      - key: Auth__Users__2__Role
+        value: Admin
+
+  - type: web
+    name: processlens-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: PROCESSLENS_DATA_MODE
+        value: Synthetic
+      - key: PROCESSLENS_SYNTHETIC_DATA
+        value: "true"
+      # nginx listens on $PORT (substituted at container start) and proxies
+      # /api to the API service over Render private networking. Confirm the
+      # internal hostname/port in the dashboard; the browser only ever calls
+      # same-origin /api, so no build-time VITE_API_BASE_URL change is needed.
+      - key: API_UPSTREAM
+        value: processlens-api:10000

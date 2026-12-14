@@ -64,3 +64,30 @@ jobs:
         run: docker compose -f infra/docker-compose.yml config --quiet
       - name: Build API and web images
         run: docker compose -f infra/docker-compose.yml build api web
+
+  load-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start API (in-memory synthetic data)
+        run: |
+          dotnet run --project apps/api/ProcessLens.Api.csproj --configuration Release --urls http://127.0.0.1:5080 > api.log 2>&1 &
+          echo $! > api.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5080/health/live > /dev/null 2>&1 || curl -fsS http://127.0.0.1:5080/health > /dev/null 2>&1; then
+              echo "API is up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not become healthy"; cat api.log; exit 1
+      - name: Run load smoke test
+        run: python scripts/load_smoke.py --base-url http://127.0.0.1:5080 --requests 200 --concurrency 10
+      - name: Stop API
+        if: always()
+        run: kill "$(cat api.pid)" 2>/dev/null || true

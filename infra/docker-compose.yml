@@ -68,6 +68,8 @@ services:
     environment:
       PROCESSLENS_DATA_MODE: Synthetic
       PROCESSLENS_SYNTHETIC_DATA: "true"
+      PORT: "80"
+      API_UPSTREAM: api:8080
     labels:
       com.processlens.data-mode: synthetic
       com.processlens.component: web

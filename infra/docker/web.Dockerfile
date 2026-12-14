@@ -17,7 +17,9 @@ COPY infra/docker/web.nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 
 ENV PROCESSLENS_DATA_MODE=Synthetic \
-    PROCESSLENS_SYNTHETIC_DATA=true
+    PROCESSLENS_SYNTHETIC_DATA=true \
+    PORT=80 \
+    API_UPSTREAM=api:8080
 
 LABEL org.opencontainers.image.title="ProcessLens Web" \
       org.opencontainers.image.description="Synthetic equipment-data and SPC dashboard; contains no real factory data" \
@@ -26,3 +28,8 @@ LABEL org.opencontainers.image.title="ProcessLens Web" \
 EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
   CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
+
+# Substitute PORT/API_UPSTREAM so the same image runs under Compose
+# (80, api:8080) and on hosts that assign a port (e.g. Render: $PORT,
+# API_UPSTREAM=<api-service-name>:<api-port>).
+CMD ["sh", "-c", "envsubst '$PORT $API_UPSTREAM' < /etc/nginx/conf.d/default.conf > /tmp/default.conf && mv /tmp/default.conf /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]
