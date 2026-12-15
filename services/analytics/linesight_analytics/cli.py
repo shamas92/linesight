@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import sys
 from typing import Optional, Sequence
 
 from .export import dataset_to_json, readings_to_csv, write_csv, write_json
 from .rules import evaluate_rules
 from .simulator import SimulatorConfig, default_demo_segments, simulate
+from .secom import summarize_files, write_summary
 from .spc import extract_values, summarize
 
 # Specification limits for the demo parameter (chamber temperature, degC).
@@ -53,6 +55,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Output file path. Omit to write to stdout.",
     )
+    secom = subparsers.add_parser(
+        "secom",
+        help="Summarize the real UCI SECOM dataset into dashboard JSON.",
+    )
+    secom.add_argument("--data", required=True, help="Path to secom.data")
+    secom.add_argument(
+        "--labels", required=True, help="Path to secom_labels.data"
+    )
+    secom.add_argument("--output", required=True, help="Summary JSON path")
+
     generate.add_argument(
         "--no-scenarios",
         action="store_true",
@@ -112,6 +124,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "generate":
         return _generate(args)
+    if args.command == "secom":
+        summary = summarize_files(Path(args.data), Path(args.labels))
+        write_summary(summary, Path(args.output))
+        print(json.dumps({"synthetic": False, "output": args.output,
+                          "units": summary["units"],
+                          "fails": summary["fails"]}, indent=2))
+        return 0
     parser.error(f"unknown command {args.command!r}")
     return 2
 
