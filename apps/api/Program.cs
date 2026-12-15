@@ -609,6 +609,25 @@ app.MapPost("/api/simulations/run", (
     .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
 
+// Real-data mode: precomputed summary of the UCI SECOM dataset
+// (real semiconductor production data, CC BY 4.0). Read-only
+// reference data, served from the committed JSON the Python
+// analytics service generates; identical in in-memory and
+// PostgreSQL modes.
+app.MapGet("/api/secom", (IWebHostEnvironment env) =>
+    {
+        var path = Path.Combine(
+            env.ContentRootPath, "Data", "Secom", "secom-summary.json");
+        if (!File.Exists(path))
+        {
+            return Results.NotFound(new { error = "SECOM summary not found." });
+        }
+        return Results.Content(
+            File.ReadAllText(path), "application/json");
+    })
+    .WithName("GetSecomSummary")
+    .WithTags("RealData");
+
 app.MapGet("/api/dashboard", (
         string? equipmentId,
         string? lotId,
