@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/shamas92/linesight/actions/workflows/ci.yml/badge.svg)](https://github.com/shamas92/linesight/actions/workflows/ci.yml)
 
-LineSight is a synthetic equipment-data and statistical process control (SPC) platform. It simulates manufacturing equipment, detects process drift and abnormal sensor behaviour, and presents the evidence in an operator dashboard. (Renamed from ProcessLens in December 2026.)
+LineSight is an equipment-data and statistical process control (SPC) platform with two modes: a live synthetic simulation, and a real-data mode built on the UCI SECOM semiconductor manufacturing dataset. It detects process drift and abnormal sensor behaviour, and presents the evidence in an operator dashboard. (Renamed from ProcessLens in December 2026.)
 
-> All equipment, lots, measurements and alerts in this repository are synthetic. LineSight does not contain or claim access to real factory or semiconductor-fab data.
+> Demo mode is synthetic: all equipment, lots, measurements and alerts there are made up. Real-data mode uses the public UCI SECOM dataset (real semiconductor production data, 2008, sensor names anonymized by the donor): McCann, M. & Johnston, A. (2008). SECOM [Dataset]. UCI Machine Learning Repository. DOI 10.24432/C54305, CC BY 4.0.
 
 **Live demo (full stack):** https://linesight-web.onrender.com — real ASP.NET Core API and PostgreSQL on Render free tier (first load may take a minute while the service wakes). Sign in with the synthetic demo account `operator` / `operator-demo`. Fast static demo: https://linesight-zeta.vercel.app
 
@@ -18,8 +18,13 @@ A small tool that watches made-up factory data and shows which machine needs
 attention. It has a live chart, alerts you can open and mark as seen, filters
 for tool, lot, recipe and shift, and downloads for the data. Behind the page
 there is a C# API, a PostgreSQL database, and a Python part that makes the
-demo data and checks it for problems. All data is made up. No real factory
-data is used.
+demo data and checks it for problems. The demo data is made up. A second
+mode uses real factory data: 1,567 units from a semiconductor line in 2008
+(UCI SECOM), each measured by 590 anonymized sensors, 104 of them failed.
+That mode shows which sensors warn about failure, how the fail rate drifted
+week by week, and a simple model that caught 9 of 26 later failures before
+the final test (balanced error rate 41%, ROC AUC 0.61, trained on earlier
+production and tested on later production).
 
 ## What I learned
 
