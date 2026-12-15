@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SpcChart } from './components/SpcChart';
+import { SecomPanel } from './components/SecomPanel';
+import secomSummary from './lib/secom-summary.json';
+import type { SecomSummary } from './lib/types';
 import {
   acknowledgeAlert,
   clearAccessToken,
@@ -7,6 +10,7 @@ import {
   downloadExport,
   fetchDashboard,
   fetchMe,
+  fetchSecom,
   getAccessToken,
   getDemoUser,
   isUnauthorized,
@@ -115,6 +119,16 @@ function prefersReducedMotion(): boolean {
 }
 
 export default function App() {
+  const [mode, setMode] = useState<'demo' | 'real'>('demo');
+  const [secom, setSecom] = useState<SecomSummary>(secomSummary as SecomSummary);
+  useEffect(() => {
+    if (mode !== 'real') return;
+    let cancelled = false;
+    void fetchSecom().then((fresh) => {
+      if (!cancelled && fresh) setSecom(fresh);
+    });
+    return () => { cancelled = true; };
+  }, [mode]);
   const [filters, setFilters] = useState<DashboardFilters>({
     equipmentId: 'all',
     lotId: 'all',
@@ -675,7 +689,11 @@ export default function App() {
           <strong>LineSight</strong>
         </a>
         <div className="header-status">
-          <span className="synthetic-badge">Demo data</span>
+          {mode === 'real' ? (
+            <span className="synthetic-badge">Real data · UCI SECOM</span>
+          ) : (
+            <span className="synthetic-badge">Demo data</span>
+          )}
           <span className={result.source === 'api' ? 'source-badge api' : 'source-badge fallback'}>
             {result.source === 'api' ? 'Live data' : 'Demo mode'}
           </span>
@@ -792,22 +810,51 @@ export default function App() {
           <div>
             <h1 id="dashboard-title">See which tool needs attention.</h1>
             <p className="lede">
-              Check process data and review alerts. All data here is made up for the demo.
+              {mode === 'real'
+                ? 'Real semiconductor factory data from 2008, with the failures marked.'
+                : 'Check process data and review alerts. All data here is made up for the demo.'}
             </p>
-            <p className="source-note" aria-live="polite">
-              {loading
-                ? 'Loading…'
-                : result.warning ?? 'Connected to the server.'}
-            </p>
+            {mode === 'demo' && (
+              <p className="source-note" aria-live="polite">
+                {loading
+                  ? 'Loading…'
+                  : result.warning ?? 'Connected to the server.'}
+              </p>
+            )}
           </div>
+          {mode === 'demo' && (
           <dl className="summary-stats" aria-label="Process summary">
             <div><dt>Yield</dt><dd>{summary.averageYield.toFixed(1)}%</dd></div>
             <div><dt>Open alerts</dt><dd>{summary.activeAlerts}</dd></div>
             <div><dt>Data complete</dt><dd>{summary.completeness.toFixed(0)}%</dd></div>
             <div><dt>Tools shown</dt><dd>{data.equipment.length}</dd></div>
           </dl>
+          )}
         </section>
 
+        <div className="scenario-grid mode-toggle" role="group" aria-label="Data mode">
+          <button
+            type="button"
+            className={mode === 'demo' ? 'scenario active' : 'scenario'}
+            aria-pressed={mode === 'demo'}
+            onClick={() => setMode('demo')}
+          >
+            Demo data (live simulation)
+          </button>
+          <button
+            type="button"
+            className={mode === 'real' ? 'scenario active' : 'scenario'}
+            aria-pressed={mode === 'real'}
+            onClick={() => setMode('real')}
+          >
+            Real data (SECOM factory data)
+          </button>
+        </div>
+
+        {mode === 'real' ? (
+          <SecomPanel data={secom} />
+        ) : (
+          <>
         <section className="toolbar" aria-label="Filters, scenario and downloads">
           <div className="filter-grid">
             <label>
@@ -1189,6 +1236,8 @@ export default function App() {
             </ul>
           )}
         </section>
+          </>
+        )}
       </main>
 
       {detailAlert && (
@@ -1344,7 +1393,7 @@ export default function App() {
 
       <footer>
         <strong>LineSight</strong>
-        <span>Demo data only.</span>
+        <span>{mode === 'real' ? 'Real data: UCI SECOM (CC BY 4.0).' : 'Demo data only.'}</span>
       </footer>
     </div>
   );

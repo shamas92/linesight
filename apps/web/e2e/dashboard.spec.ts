@@ -364,3 +364,13 @@ test('live mode quietly polls the API dashboard', async ({ page }) => {
   // Live is on by default after reload; a second call arrives by polling.
   await expect.poll(() => dashboardCalls, { timeout: 12_000 }).toBeGreaterThan(1);
 });
+
+test('real data mode shows SECOM with attribution', async ({ page }) => {
+  await page.getByRole('button', { name: 'Real data (SECOM factory data)' }).click();
+  await expect(page.getByText('Real factory data: SECOM')).toBeVisible();
+  await expect(page.getByText('1,567', { exact: true })).toBeVisible();
+  await expect(page.getByText(/10\.24432\/C54305/)).toBeVisible();
+  await expect(page.getByText('Real data · UCI SECOM')).toBeVisible();
+  await page.getByRole('button', { name: 'Demo data (live simulation)' }).click();
+  await expect(page.getByText('Alerts to review')).toBeVisible();
+});

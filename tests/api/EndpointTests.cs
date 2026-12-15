@@ -111,4 +111,21 @@ public sealed class EndpointTests : IClassFixture<WebApplicationFactory<Program>
         Assert.True(dashboard.ControlLimits.UpperControlLimit >
                     dashboard.ControlLimits.LowerControlLimit);
     }
+
+    [Fact]
+    public async Task GetSecom_ReturnsRealDataSummaryWithAttribution()
+    {
+        var response = await _client.GetAsync("/api/secom");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+        var root = doc.RootElement;
+        Assert.False(root.GetProperty("synthetic").GetBoolean());
+        Assert.Equal(1567, root.GetProperty("units").GetInt32());
+        Assert.Equal(104, root.GetProperty("fails").GetInt32());
+        Assert.Contains(
+            "10.24432/C54305",
+            root.GetProperty("attribution").GetString());
+    }
 }

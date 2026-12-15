@@ -106,3 +106,47 @@ export interface DashboardResult {
   /** True when the API answered 401; the stored token should be cleared. */
   unauthorized?: boolean;
 }
+
+export interface SecomSensor {
+  id: string;
+  column: number;
+  missingPercent: number;
+  passMean: number;
+  failMean: number;
+  effectSize: number;
+  controlLow: number;
+  controlHigh: number;
+  series: Array<{ t: string; v: number | null; fail: boolean }>;
+}
+
+export interface SecomSummary {
+  synthetic: false;
+  source: string;
+  attribution: string;
+  sourceUrl: string;
+  units: number;
+  sensors: number;
+  usableSensors: number;
+  fails: number;
+  passes: number;
+  failRate: number;
+  from: string;
+  to: string;
+  weekly: Array<{ week: string; units: number; fails: number; failRate: number }>;
+  topSensors: SecomSensor[];
+  model: {
+    kind: string;
+    trainUnits: number;
+    testUnits: number;
+    testFails: number;
+    truePositives: number;
+    falsePositives: number;
+    falseNegatives: number;
+    trueNegatives: number;
+    recall: number;
+    specificity: number;
+    precision: number;
+    balancedErrorRate: number;
+    rocAuc: number;
+  };
+}

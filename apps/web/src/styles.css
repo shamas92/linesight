@@ -390,3 +390,13 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .live-toggle.on .live-dot { animation: none; }
 }
+
+.mode-toggle { margin: 16px 0; max-width: 560px; }
+.secom { display: grid; gap: 16px; }
+.secom-chart { width: 100%; height: auto; }
+.secom-line { stroke: #2563eb; stroke-width: 1.5; }
+.secom-limit { stroke: #dc2626; stroke-width: 1; stroke-dasharray: 6 4; }
+.secom-fail { fill: #dc2626; }
+.secom-weeks { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.secom-week { display: grid; justify-items: center; gap: 4px; font-size: 12px; }
+.secom-week-bar { width: 28px; background: #2563eb; border-radius: 4px 4px 0 0; }

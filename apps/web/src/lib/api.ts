@@ -7,6 +7,7 @@ import type {
   LoginResponse,
   ProcessAlert,
   Role,
+  SecomSummary,
 } from './types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
@@ -283,4 +284,31 @@ export async function downloadExport(format: ExportFormat): Promise<void> {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+/** Real-data summary from the API; null when unavailable (caller
+ *  falls back to the bundled copy so the static demo still works). */
+export async function fetchSecom(): Promise<SecomSummary | null> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API_BASE_URL}/secom`, {
+      headers: authHeaders({ Accept: 'application/json' }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (
+      typeof payload === 'object' &&
+      payload !== null &&
+      (payload as { synthetic?: unknown }).synthetic === false
+    ) {
+      return payload as SecomSummary;
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
