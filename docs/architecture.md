@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-LineSight demonstrates how equipment data can be collected, checked and explained before a process problem becomes scrap or downtime. It is a portfolio and learning system built entirely on synthetic data.
+LineSight demonstrates how equipment data can be collected, checked and explained before a process problem becomes scrap or downtime. It is a portfolio and learning system built on a synthetic live simulation plus a real-data mode using the public UCI SECOM dataset (CC BY 4.0, anonymized sensors).
 
 ## Domain concepts
 

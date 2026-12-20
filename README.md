@@ -48,7 +48,13 @@ The project turns hands-on manufacturing and equipment-data experience into curr
 ## Planned architecture
 
 ```text
-Synthetic equipment simulator
+Synthetic equipment simulator        UCI SECOM real data (CC BY 4.0)
+            |                                   |
+            |                                   v
+            |                        Python cleaning + failure model
+            |                                   |
+            |                                   v
+            |                              /api/secom summary
             |
             v
 Python SPC analytics -----> alerts and process-capability results
@@ -67,7 +73,7 @@ When `ConnectionStrings__LineSight` is configured, the API uses EF Core with Pos
 ```text
 apps/api/              ASP.NET Core API
 apps/web/              React/TypeScript dashboard and Playwright tests
-services/analytics/    Python simulator and SPC package
+services/analytics/    Python simulator, SPC package and SECOM real-data pipeline
 tests/api/             xUnit tests
 docs/                  architecture, roadmap and decisions
 infra/                 local infrastructure
@@ -77,6 +83,7 @@ infra/                 local infrastructure
 
 Live operator view v0.5 (on top of production proof v0.4):
 
+- real-data mode: UCI SECOM semiconductor dataset (1,567 units, 590 anonymized sensors, 104 failures) with sensor ranking and a failure-prediction model (9 of 26 later failures caught, balanced error 41%, ROC AUC 0.61)
 - deterministic synthetic sensor scenarios
 - SPC control limits and Cp/Cpk
 - Western Electric/Nelson-style rule checks

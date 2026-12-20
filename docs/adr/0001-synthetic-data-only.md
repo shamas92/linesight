@@ -1,6 +1,6 @@
 # ADR 0001: Synthetic data only
 
-Status: accepted
+Status: superseded by ADR 0006 (SECOM real-data mode, Dec 2026)
 
 ## Context
 

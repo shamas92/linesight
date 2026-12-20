@@ -1,6 +1,6 @@
 # LineSight deployment
 
-All deployments serve synthetic data only. Demo credentials are published on
+Deployments serve the synthetic demo plus the public UCI SECOM real-data summary (CC BY 4.0). Demo credentials are published on
 purpose and must never be reused for anything real.
 
 ## Option 1: Docker Compose (local, full stack)

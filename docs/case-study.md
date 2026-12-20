@@ -5,8 +5,9 @@
 Manufacturing and equipment-data teams need software that collects sensor
 measurements, detects process drift early, and gives operators evidence they
 can act on: control limits, rule violations, acknowledgement and an audit
-trail. LineSight is a synthetic-data platform built to demonstrate that
-software end to end. It contains no real factory data and claims none.
+trail. LineSight has two labelled modes: a synthetic live simulation, and
+a real-data mode on the public UCI SECOM semiconductor dataset (1,567
+units, 590 anonymized sensors, 104 failures; CC BY 4.0).
 
 ## Architecture
 
@@ -33,8 +34,8 @@ Every push runs GitHub Actions with jobs for Python analytics, .NET API,
 PostgreSQL Testcontainers integration, web, Compose/image builds and a load
 smoke test:
 
-- Python unit tests: 64
-- Playwright end-to-end tests: 8
+- Python unit tests: 68
+- Playwright end-to-end tests: 19
 - xUnit API tests plus PostgreSQL Testcontainers integration tests
   (migrations, seeding, idempotent ingestion replay, acknowledgement
   persistence)
@@ -43,7 +44,7 @@ smoke test:
 
 ## Honest limitations
 
-- All data is synthetic; nothing here validates a real process.
+- Demo mode is synthetic. Real-data mode uses one public 2008 dataset with anonymized sensors; it validates the analysis approach, not a current production process.
 - Auth is config-driven demo identity (PBKDF2 hashes, JWT), not an IdP.
 - Metrics are in-process Prometheus counters; no tracing backend or
   long-term retention.
