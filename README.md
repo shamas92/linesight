@@ -104,3 +104,8 @@ See [docs/deployment.md](docs/deployment.md) for run/deploy options,
 [docs/case-study.md](docs/case-study.md) for the portfolio case study,
 [docs/adr](docs/adr/) for architecture decisions and
 [docs/roadmap.md](docs/roadmap.md) for the step-by-step build plan.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The UCI SECOM dataset used in real-data mode
+remains under its own CC BY 4.0 licence, as cited at the top of this README.
