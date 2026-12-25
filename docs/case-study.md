@@ -18,11 +18,14 @@ units, 590 anonymized sensors, 104 failures; CC BY 4.0).
   seeded synthetic dataset, transactional ingestion with idempotency keys
   and canonical request fingerprints; in-memory fallback for local demos.
 - **Python analytics package** — dependency-free deterministic simulator
-  (normal, drift, spike, stuck sensor, missing/late readings) and SPC maths:
-  Shewhart limits, Cp/Cpk, Western Electric/Nelson-style rule checks.
+  (normal, drift, spike, stuck sensor, missing/late readings), SPC maths
+  (Shewhart limits, Cp/Cpk, Western Electric/Nelson-style rule checks) and
+  the SECOM real-data pipeline (cleaning, sensor ranking, chronological
+  failure-prediction model) behind the checked-in summary JSON.
 - **React + TypeScript dashboard** — SPC chart with control limits, equipment
   and lot drill-down, recipe/shift filters, alert acknowledgement with
-  comments, audit trail panel, exports, labelled demo-data fallback.
+  comments, audit trail panel, exports, labelled demo-data fallback, and a
+  real-data panel showing the SECOM summary with CC BY 4.0 attribution.
 - **Delivery** — Docker Compose stack, GHCR image publishing, Render
   blueprint, GitHub Actions CI.
 
@@ -50,7 +53,8 @@ smoke test:
   long-term retention.
 - The deployed demo depends on free-tier hosting behaviour (sleep/expiry);
   the dashboard's labelled demo fallback covers API outages.
-- Counts above are current at the v0.4 milestone and will drift as tests
+- Counts above were verified against the test suites in December 2026
+  (68 Python test functions, 19 Playwright tests) and will drift as tests
   are added; CI is the source of truth.
 
 

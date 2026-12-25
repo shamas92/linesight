@@ -81,7 +81,7 @@ infra/                 local infrastructure
 
 ## Current milestone
 
-Live operator view v0.5 (on top of production proof v0.4):
+Real-data mode v0.6, on top of the live operator view v0.5 and production proof v0.4:
 
 - real-data mode: UCI SECOM semiconductor dataset (1,567 units, 590 anonymized sensors, 104 failures) with sensor ranking and a failure-prediction model (9 of 26 later failures caught, balanced error 41%, ROC AUC 0.61)
 - deterministic synthetic sensor scenarios

@@ -45,6 +45,17 @@
 - [x] chart tools: Last 30 / Last 60 / All, tooltips, alert markers
 - [x] share polish: social preview image, favicon, simple README sections
 
+## Milestone 0.6 — Real-data mode (UCI SECOM)
+
+- [x] Python SECOM pipeline: cleaning, sensor ranking, weekly fail-rate
+      summary written to a checked-in summary JSON
+- [x] failure-prediction model validated chronologically (train on earlier
+      production, test on later production), honest metrics reported
+- [x] `/api/secom` summary endpoint and dashboard real-data panel with
+      CC BY 4.0 attribution beside the labelled synthetic demo
+- [x] ADR 0006 recording the real-data decision (supersedes ADR 0001)
+- [x] MIT licence for the code; SECOM data stays CC BY 4.0
+
 ## Definition of done for each step
 
 A step is complete only when the code, tests, documentation and a reproducible run command are present. Screenshots alone do not count as proof.
